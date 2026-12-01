@@ -63,7 +63,9 @@ export async function checkSubmission(
   };
 
   const groups = root.getByRole("radiogroup");
-  const submit = root.locator('button[data-dil-action="issueNewTurn"]:visible').first();
+  const submit = root
+    .locator('button[data-dil-action="issueNewTurn"]:visible, form button[type="submit"]:visible')
+    .first();
   const baseline = quiz.groups.map(([first]) => first);
   let submitted = "";
   try {

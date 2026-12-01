@@ -155,6 +155,22 @@ test("connectors centered in their own row still count as connections", { skip }
   assert.equal(result.checks.find(({ id }) => id === "flowDirection")?.pass, true);
 });
 
+test("short connector paths with markers still count as connections", { skip }, async () => {
+  const compact = `<svg viewBox="0 0 100 90">
+    <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="currentColor"/>
+    </marker></defs>
+    <rect x="10" y="2" width="80" height="24" fill="#bfdbfe"/>
+    <text x="20" y="18">开始</text>
+    <path d="M 50 26 L 50 52" stroke="currentColor" markerEnd="url(#arrow)"/>
+    <rect x="10" y="56" width="80" height="24" fill="#fecaca"/>
+    <text x="20" y="72">结束</text>
+  </svg>`;
+  const result = await scorer.score(example, compact, undefined, null);
+  assert.equal(result.checks.find(({ id }) => id === "visibleConnections")?.pass, true);
+  assert.equal(result.checks.find(({ id }) => id === "flowDirection")?.pass, true);
+});
+
 test("a line between labeled shapes can show a relationship without direction", { skip }, async () => {
   const result = await scorer.score(example, svg.replace(' markerEnd="url(#arrow)"', ""), undefined, null);
   assert.deepEqual(
@@ -262,6 +278,33 @@ test("a submit control that ignores one answer fails the interactive check", { s
   assert.deepEqual(
     result.checks.filter(({ pass }) => pass === false).map(({ id }) => id),
     ["submitSelectedAnswers"],
+  );
+});
+
+test("quiz answers can be submitted through a form", { skip }, async () => {
+  const quiz = DIL_CASES.find(({ id }) => id === "quiz");
+  assert.ok(quiz);
+  const source = `{@body const choices = ["原子性", "一致性", "隔离性"]}
+{@body const [first, setFirst] = DIL.useState(0)}
+{@body const [second, setSecond] = DIL.useState(0)}
+<box>
+  <text>第 1 题</text>
+  <radio-group value={first} onChange={setFirst}>
+    {#each choices as choice, index}<radio value={index}>{choice}</radio>{/each}
+  </radio-group>
+  <text>第 2 题</text>
+  <radio-group value={second} onChange={setSecond}>
+    {#each choices as choice, index}<radio value={index}>{choice}</radio>{/each}
+  </radio-group>
+  <form onSubmit={() => GenUI.issueNewTurn("第 1 题：" + choices[first] + "；第 2 题：" + choices[second])}>
+    <button>提交答案</button>
+  </form>
+</box>`;
+
+  const result = await scorer.score(quiz, source, undefined, null);
+  assert.deepEqual(
+    result.checks.filter(({ pass }) => pass !== true),
+    [],
   );
 });
 

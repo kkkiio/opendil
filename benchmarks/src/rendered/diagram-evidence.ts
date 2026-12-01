@@ -250,17 +250,18 @@ export function diagramEvidence(root: HTMLElement): DiagramEvidence {
 
   for (const diagram of diagrams) {
     const maxGap = Math.max(12, Math.min(32, diagram.getBoundingClientRect().width * 0.04));
-    const smallShapes = [...diagram.querySelectorAll<SVGGeometryElement>("polygon, polyline, path")].flatMap((head) => {
+    const drawnHeads = [...diagram.querySelectorAll<SVGGeometryElement>("polygon, polyline, path")].flatMap((head) => {
       if (!drawn(head)) return [];
       const rect = head.getBoundingClientRect();
       if (rect.width > maxGap * 1.5 || rect.height > maxGap * 1.5) return [];
       const matrix = head.getScreenCTM();
       const tip = matrix && arrowTip(head);
-      return [{ head, rect, tip: tip && matrix ? new DOMPoint(tip.x, tip.y).matrixTransform(matrix) : undefined }];
+      if (!tip || !matrix) return [];
+      return [{ head, rect, tip: new DOMPoint(tip.x, tip.y).matrixTransform(matrix) }];
     });
     for (const line of diagram.querySelectorAll<SVGGeometryElement>("path, line, polyline")) {
       if (!drawn(line) || surfaces.some(({ element }) => element === line)) continue;
-      if (smallShapes.some(({ head }) => head === line)) continue;
+      if (drawnHeads.some(({ head }) => head === line)) continue;
       if (line instanceof SVGPathElement && /[zZ]\s*$/u.test(line.getAttribute("d") ?? "")) continue;
       const style = getComputedStyle(line);
       const matrix = line.getScreenCTM();
@@ -278,8 +279,8 @@ export function diagramEvidence(root: HTMLElement): DiagramEvidence {
           [...marker.querySelectorAll<SVGGeometryElement>("path, polyline, polygon")].some(arrowTip)
         );
       });
-      const hasDrawnHead = smallShapes.some(({ head, rect, tip }) => {
-        if (head === line || !tip) return false;
+      const hasDrawnHead = drawnHeads.some(({ head, rect, tip }) => {
+        if (head === line) return false;
         return [
           [start, end],
           [end, start],
