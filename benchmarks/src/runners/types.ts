@@ -1,5 +1,3 @@
-export type BenchmarkTrack = "agent" | "chat";
-
 export interface RunnerResult {
   readonly text: string;
   readonly systemPrompt: string;
@@ -15,7 +13,6 @@ export interface RunnerCallOptions {
 }
 
 export interface BenchmarkRunner {
-  readonly track: BenchmarkTrack;
   readonly label: string;
   run(prompt: string, options?: RunnerCallOptions): Promise<RunnerResult>;
 }

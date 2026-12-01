@@ -1,70 +1,100 @@
 /**
- * OpenDIL benchmark CLI runner.
+ * OpenDIL benchmark runner — "can this model actually emit DIL?"
  *
- * Examples:
- *   pnpm bench -- --track agent --provider opencode-go --model glm-5.3
- *   pnpm bench -- --track agent --prompt light --provider deepseek --model deepseek-flash states
- *   pnpm bench -- --track chat --provider openai --model gpt-5 interactive-quiz
- *   pnpm bench -- --dry
+ *   pnpm bench                                   # score live model outputs
+ *   pnpm bench -- --dry                          # replay available recordings without a model
+ *   pnpm bench -- --model deepseek-flash --runs 3
  */
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { DIL_CASES } from "./cases.ts";
-import { type PromptProfile, resolvePromptProfile } from "./prompts.ts";
-import { createDirectChatRunner } from "./runners/direct-chat.ts";
-import { createPiAgentRunner, type EvalThinkingLevel } from "./runners/pi-agent.ts";
-import type { BenchmarkRunner, BenchmarkTrack } from "./runners/types.ts";
-import { type BenchmarkSummary, type CaseResult, scoreCase, summarize } from "./scoring.ts";
+import { DIL_CASES, DIL_SYSTEM_PROMPT } from "./cases.ts";
+import { DilEvalScorer } from "./rendered/render-scoring.ts";
+import { createPiAgentRunner } from "./runners/pi-agent.ts";
+import type { BenchmarkRunner } from "./runners/types.ts";
+import { type CaseResult, summarize, type VariantSummary } from "./scoring.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const BENCH_ROOT = join(HERE, "..");
 const RECORDINGS = join(BENCH_ROOT, "recordings");
+const REPORT = join(BENCH_ROOT, "report.json");
+/** One file per model, so a matrix does not overwrite itself. */
 const REPORTS = join(BENCH_ROOT, "reports");
-const LATEST_REPORT = join(BENCH_ROOT, "report.json");
 
-interface CliOptions {
-  readonly track: BenchmarkTrack;
-  readonly promptProfile: PromptProfile;
+interface Options {
   readonly provider: string;
   readonly model: string;
-  readonly baseUrl?: string;
-  readonly thinkingLevel?: EvalThinkingLevel;
   readonly runs: number;
   readonly dry: boolean;
   readonly record: boolean;
   readonly caseIds: readonly string[];
 }
 
-function parseOptions(argv: readonly string[]): CliOptions {
+function parseOptions(argv: readonly string[]): Options {
   const option = (name: string): string | undefined => {
     const index = argv.indexOf(`--${name}`);
     return index >= 0 ? argv[index + 1] : undefined;
   };
-  const trackRaw = option("track") ?? process.env.DIL_EVAL_TRACK ?? "agent";
-  if (trackRaw !== "agent" && trackRaw !== "chat") {
-    throw new Error(`Invalid --track "${trackRaw}". Expected "agent" or "chat".`);
-  }
-  const { profile: promptProfile } = resolvePromptProfile(option("prompt") ?? process.env.DIL_EVAL_PROMPT);
   const runs = Number(option("runs") ?? process.env.DIL_EVAL_RUNS ?? "1");
   return {
-    track: trackRaw,
-    promptProfile,
     provider: option("provider") ?? process.env.DIL_EVAL_PROVIDER ?? "deepseek",
     model: option("model") ?? process.env.DIL_EVAL_MODEL ?? "deepseek-flash",
-    baseUrl: option("base-url"),
-    thinkingLevel: option("thinking") as EvalThinkingLevel | undefined,
     runs: Number.isFinite(runs) && runs > 0 ? Math.floor(runs) : 1,
     dry: argv.includes("--dry"),
     record: argv.includes("--record"),
-    caseIds: argv.filter((argument, index) => !argument.startsWith("--") && !argv[index - 1]?.startsWith("--")),
+    caseIds: argv.filter(
+      (argument, index) => !argument.startsWith("--") && !["--model", "--provider", "--runs"].includes(argv[index - 1]),
+    ),
   };
 }
+
+// ---------------------------------------------------------------------------
+// Run
+// ---------------------------------------------------------------------------
 
 function recordingPath(caseId: string, run: number): string {
   const suffix = run === 1 ? "" : `.${run}`;
   return join(RECORDINGS, `${caseId}${suffix}.md`);
+}
+
+async function runCases(
+  options: Options,
+  generator: BenchmarkRunner | null,
+  scorer: DilEvalScorer,
+): Promise<VariantSummary> {
+  const cases: CaseResult[] = [];
+  for (const dilCase of DIL_CASES) {
+    if (options.caseIds.length && !options.caseIds.includes(dilCase.id)) continue;
+
+    if (options.dry) {
+      const file = recordingPath(dilCase.id, 1);
+      if (!existsSync(file)) {
+        if (options.caseIds.includes(dilCase.id)) throw new Error(`missing recording ${file}; run with --record first`);
+        process.stderr.write(`  no recording for ${dilCase.id}\n`);
+        continue;
+      }
+      cases.push(await scorer.score(dilCase, readFileSync(file, "utf8"), undefined, null));
+      continue;
+    }
+
+    for (let run = 1; run <= options.runs; run++) {
+      const answered = await (generator as BenchmarkRunner).run(dilCase.prompt, {
+        projectRepo: dilCase.projectRepo,
+        caseId: dilCase.id,
+      });
+      const text = answered.text;
+      const section = answered.systemPrompt.includes("<dil>") ? "dil" : "no-dil";
+      const result = await scorer.score(dilCase, text, answered);
+      cases.push(result);
+      if (options.record) writeFile(recordingPath(dilCase.id, run), `${text}\n`);
+      const toolsInfo = answered.toolCallCount !== undefined ? `  tools:${answered.toolCallCount}` : "";
+      process.stdout.write(
+        `  ${dilCase.id.padEnd(12)} run ${run}  ${String(result.score).padStart(3)}%  (${result.passed}/${result.total})  prompt:${section}${toolsInfo}  ${result.diagnostics}\n`,
+      );
+    }
+  }
+  return summarize("with-dil", cases);
 }
 
 function writeFile(path: string, text: string): void {
@@ -72,109 +102,66 @@ function writeFile(path: string, text: string): void {
   writeFileSync(path, text);
 }
 
-function readRecording(caseId: string): string {
-  const path = recordingPath(caseId, 1);
-  if (!existsSync(path)) throw new Error(`Missing recording ${path}; run live with --record first`);
-  return readFileSync(path, "utf8");
-}
+function report(summary: VariantSummary, options: Options, generator: BenchmarkRunner | null): void {
+  const lines: string[] = [];
+  lines.push(`# DIL benchmark — ${generator?.label ?? "recordings"}${options.dry ? " (dry)" : ""}`, "");
 
-function selectCases(options: CliOptions) {
-  return DIL_CASES.filter((dilCase) => {
-    if (options.caseIds.length > 0) return options.caseIds.includes(dilCase.id);
-    return dilCase.track === "both" || dilCase.track === options.track;
-  });
-}
-
-async function runCases(options: CliOptions, runner: BenchmarkRunner | null): Promise<BenchmarkSummary> {
-  const selected = selectCases(options);
-  const results: CaseResult[] = [];
-
-  for (const dilCase of selected) {
-    if (options.dry) {
-      results.push(scoreCase(dilCase, readRecording(dilCase.id)));
-      continue;
-    }
-
-    for (let run = 1; run <= options.runs; run++) {
-      const answered = await (runner as BenchmarkRunner).run(dilCase.prompt, {
-        projectRepo: options.track === "agent" ? dilCase.projectRepo : undefined,
-        caseId: dilCase.id,
-      });
-      const result = scoreCase(dilCase, answered.text, answered);
-      results.push(result);
-      if (options.record) writeFile(recordingPath(dilCase.id, run), `${answered.text}\n`);
-      const toolsInfo = answered.toolCallCount !== undefined ? `  tools:${answered.toolCallCount}` : "";
-      process.stdout.write(
-        `  ${dilCase.id.padEnd(28)} run ${run}  ${String(result.score).padStart(3)}%  (${result.passed}/${result.total})${toolsInfo}  ${result.diagnostics}\n`,
+  lines.push(`model: ${generator?.label ?? "recordings"}${options.dry ? " (dry)" : ""}`, "");
+  lines.push(`## ${summary.variant}`, "");
+  lines.push(
+    "| case | category | score | scoring coverage | DIL nodes | diagnostics |",
+    "| --- | --- | ---: | ---: | ---: | --- |",
+  );
+  for (const result of summary.cases) {
+    lines.push(
+      `| ${result.id} | ${result.category} | ${result.score}% | ${result.total}/${result.total + result.unscored} | ${result.dilNodes} | ${result.diagnostics} |`,
+    );
+  }
+  lines.push("");
+  for (const result of summary.cases) {
+    const failed = result.checks.filter((check) => check.pass === false);
+    const unscored = result.checks.filter((check) => check.pass === null);
+    lines.push(
+      `- **${result.id}** ${result.passed}/${result.total}${failed.length ? ` — missed: ${failed.map((check) => check.label).join("; ")}` : ""}`,
+    );
+    for (const check of [...failed, ...unscored]) {
+      lines.push(
+        `  - ${check.id}${check.pass === null ? " (unscored)" : ""}${check.detail ? ` — ${check.detail}` : ""}`,
       );
     }
   }
+  lines.push("");
 
-  return summarize(`${options.track}/${options.promptProfile}`, results);
-}
-
-function printSummary(summary: BenchmarkSummary, options: CliOptions, runner: BenchmarkRunner | null): void {
-  const lines: string[] = [];
-  lines.push(
-    `# OpenDIL Benchmark — ${runner?.label ?? "recordings"} [${options.track} / ${options.promptProfile}]${options.dry ? " (dry)" : ""}`,
-    "",
-    "| case | category | score | DIL nodes | diagnostics |",
-    "| --- | --- | ---: | ---: | --- |",
-  );
-  for (const result of summary.cases) {
-    lines.push(`| ${result.id} | ${result.category} | ${result.score}% | ${result.dilNodes} | ${result.diagnostics} |`);
+  const text = lines.join("\n");
+  process.stdout.write(`\n${text}\n`);
+  if (options.dry) {
+    process.stdout.write("\nreport: (dry run — report.json left untouched)\n");
+    return;
   }
-  lines.push("", `Total: **${summary.score}%** (${summary.passed}/${summary.total})`, "");
-  process.stdout.write(`${lines.join("\n")}\n`);
-}
-
-function persistReport(summary: BenchmarkSummary, options: CliOptions, runner: BenchmarkRunner): void {
-  const payload = {
-    generatedAt: new Date().toISOString(),
-    track: options.track,
-    promptProfile: options.promptProfile,
-    provider: options.provider,
-    model: options.model,
-    label: runner.label,
-    summary,
-  };
-  const json = `${JSON.stringify(payload, null, 2)}\n`;
-  const slug = `${options.track}--${options.promptProfile}--${options.provider}-${options.model}`
-    .replaceAll("/", "-")
-    .replaceAll(" ", "-");
-  writeFile(join(REPORTS, `${slug}.json`), json);
-  writeFile(LATEST_REPORT, json);
+  const body = `${JSON.stringify({ model: generator?.label ?? "unknown", capturedAt: new Date().toISOString(), summary }, null, 2)}\n`;
+  // `<reports>/<provider>-<model>.json` keeps a matrix; `report.json` stays the latest run.
+  const slug = (generator?.label ?? "unknown").replaceAll("/", "-").replaceAll(" ", "-");
+  writeFile(join(REPORTS, `${slug}.json`), body);
+  writeFile(REPORT, body);
+  process.stdout.write(`\nreport: ${join(REPORTS, `${slug}.json`)} (latest: ${REPORT})\n`);
 }
 
 async function main(): Promise<void> {
   const options = parseOptions(process.argv.slice(2));
-  const { prompt: dilPrompt } = resolvePromptProfile(options.promptProfile);
+  const generator = options.dry
+    ? null
+    : await createPiAgentRunner({ provider: options.provider, model: options.model, dilPrompt: DIL_SYSTEM_PROMPT });
+  if (generator) process.stdout.write(`model: ${generator.label}\n`);
 
-  let runner: BenchmarkRunner | null = null;
-  if (!options.dry) {
-    runner =
-      options.track === "agent"
-        ? await createPiAgentRunner({
-            provider: options.provider,
-            model: options.model,
-            dilPrompt,
-            thinkingLevel: options.thinkingLevel,
-          })
-        : createDirectChatRunner({
-            provider: options.provider,
-            model: options.model,
-            dilPrompt,
-            baseUrl: options.baseUrl,
-          });
+  const scorer = new DilEvalScorer(options.provider);
+  const summary = await runCases(options, generator, scorer).finally(() => scorer.close());
+  if (options.record && generator) {
+    writeFile(
+      join(RECORDINGS, "manifest.json"),
+      `${JSON.stringify({ model: generator.label, harness: "pi-agent", capturedAt: new Date().toISOString() }, null, 2)}\n`,
+    );
   }
-
-  const summary = await runCases(options, runner);
-  printSummary(summary, options, runner);
-  if (runner) persistReport(summary, options, runner);
+  report(summary, options, generator);
 }
 
-void main().catch((error: unknown) => {
-  const message = error instanceof Error ? (error.stack ?? error.message) : String(error);
-  process.stderr.write(`${message}\n`);
-  process.exitCode = 1;
-});
+await main();
