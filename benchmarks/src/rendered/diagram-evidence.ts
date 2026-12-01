@@ -256,9 +256,7 @@ export function diagramEvidence(root: HTMLElement): DiagramEvidence {
       if (rect.width > maxGap * 1.5 || rect.height > maxGap * 1.5) return [];
       const matrix = head.getScreenCTM();
       const tip = matrix && arrowTip(head);
-      return [
-        { head, rect, tip: tip && matrix ? new DOMPoint(tip.x, tip.y).matrixTransform(matrix) : undefined },
-      ];
+      return [{ head, rect, tip: tip && matrix ? new DOMPoint(tip.x, tip.y).matrixTransform(matrix) : undefined }];
     });
     for (const line of diagram.querySelectorAll<SVGGeometryElement>("path, line, polyline")) {
       if (!drawn(line) || surfaces.some(({ element }) => element === line)) continue;
