@@ -93,7 +93,7 @@ export class DilEvalScorer {
       if (ready) {
         await page.evaluate(() => document.fonts.ready.then(() => undefined));
         const needsQuiz = dilCase.checks.some(
-          ({ id }) => id === "singleChoiceQuestions" || id === "submitSelectedAnswers",
+          ({ id }) => id === "singleChoiceQuestions" || id === "submissionReflectsSelection",
         );
         const needsLayoutJudge = dilCase.checks.some(({ id }) => id === "textWithinBoxes" || id === "textReadability");
         const quiz = needsQuiz ? await quizEvidence(root) : null;
@@ -155,10 +155,10 @@ export class DilEvalScorer {
               detail = `Expected ${check.count} independent questions. Choices per question (${counts.join(", ") || "none"}).`;
               break;
             }
-            case "submitSelectedAnswers": {
+            case "submissionReflectsSelection": {
               const failure = quiz && (await checkSubmission(page, root, quiz, check.count));
               pass = quiz !== null && failure === null;
-              detail = failure ?? "The host received the updated answer after each selection change.";
+              detail = failure ?? "The host message changed with every selection change.";
               break;
             }
           }

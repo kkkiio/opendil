@@ -34,7 +34,7 @@ export async function quizEvidence(root: Locator): Promise<QuizEvidence> {
   });
 }
 
-/** Submit a baseline and vary one question at a time to verify each answer reaches the host. */
+/** Submit the quiz once per question plus a baseline, changing one selection at a time, and verify each change reaches the host. The message format is irrelevant: only sensitivity to the selections is checked. */
 export async function checkSubmission(
   page: Page,
   root: Locator,
@@ -49,59 +49,28 @@ export async function checkSubmission(
     return "Each question must have at least two choices and accept answers independently.";
   }
 
-  const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
-  const answerPatterns = (choice: AnswerChoice) => {
-    const label = choice.label.replace(/^[A-Z0-9]+[.、:：)）]\s*/u, "");
-    const options = new Set([choice.label, label, choice.value === "on" ? "" : choice.value].filter(Boolean));
-    return [...options].map((answer) => {
-      const escaped = escapeRegExp(answer);
-      const pattern = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(answer)
-        ? escaped
-        : `(?<![\\p{L}\\p{N}_])${escaped}(?![\\p{L}\\p{N}_])`;
-      return new RegExp(pattern, "giu");
-    });
-  };
-
   const groups = root.getByRole("radiogroup");
   const submit = root
     .locator('button[data-dil-action="issueNewTurn"]:visible, form button[type="submit"]:visible')
     .first();
-  const baseline = quiz.groups.map(([first]) => first);
-  let submitted = "";
+  const selection = quiz.groups.map((options, index) => (index + 1) % options.length);
   try {
-    for (let trial = -1; trial < count; trial++) {
-      const alternative =
-        trial < 0
-          ? undefined
-          : quiz.groups[trial].find(
-              (option) =>
-                option.label !== baseline[trial].label &&
-                (option.value === "on" || option.value !== baseline[trial].value),
-            );
+    let message = "";
+    for (let round = -1; round < count; round++) {
+      if (round >= 0) {
+        selection[round] = (selection[round] + 1) % quiz.groups[round].length;
+      }
       const previous = await page.evaluate(() => window.dilSubmittedPrompts.length);
-      for (const [index, choice] of baseline.entries()) {
-        await groups
-          .nth(index)
-          .locator('input[type="radio"]')
-          .nth(index === trial && alternative ? alternative.index : choice.index)
-          .check({ timeout: 2_500 });
+      for (const [index, choice] of selection.entries()) {
+        await groups.nth(index).locator('input[type="radio"]').nth(choice).check({ timeout: 2_500 });
       }
       await submit.click({ timeout: 3_000 });
       await page.waitForFunction((offset) => window.dilSubmittedPrompts.length > offset, previous, { timeout: 3_000 });
-      const message = await page.evaluate((offset) => window.dilSubmittedPrompts[offset], previous);
-      if (trial === -1) {
-        if (baseline.some((choice) => !answerPatterns(choice).some((pattern) => pattern.test(message)))) {
-          return "The submission omitted a selected answer.";
-        }
-        submitted = message;
-      } else if (
-        !alternative ||
-        !answerPatterns(alternative).some(
-          (pattern) => [...message.matchAll(pattern)].length > [...submitted.matchAll(pattern)].length,
-        )
-      ) {
-        return `The submission omitted the updated answer to question ${trial + 1}.`;
+      const current: string = await page.evaluate((offset) => window.dilSubmittedPrompts[offset], previous);
+      if (round >= 0 && current === message) {
+        return `The submission did not change after the answer to question ${round + 1} changed.`;
       }
+      message = current;
     }
   } catch (error) {
     if (

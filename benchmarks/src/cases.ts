@@ -22,7 +22,7 @@ export const DIL_CASES: readonly DilCase[] = [
     why: "The user should be able to answer and submit the quiz.",
     checks: [
       { id: "singleChoiceQuestions", count: 2 },
-      { id: "submitSelectedAnswers", count: 2 },
+      { id: "submissionReflectsSelection", count: 2 },
     ],
   },
   {

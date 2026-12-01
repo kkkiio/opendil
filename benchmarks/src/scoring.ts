@@ -3,7 +3,7 @@ import { parseDocument, tagEntry } from "@kkkiio/dil-core";
 
 export type CaseCheck =
   | { readonly id: "labeledConcepts" | "visibleConnections" | "flowDirection"; readonly atLeast?: number }
-  | { readonly id: "singleChoiceQuestions" | "submitSelectedAnswers"; readonly count: number }
+  | { readonly id: "singleChoiceQuestions" | "submissionReflectsSelection"; readonly count: number }
   | {
       readonly id: "nestedBoundaries" | "colorDistinction" | "textWithinBoxes" | "textReadability";
     };
@@ -26,7 +26,7 @@ export const CHECK_LABELS = {
   nestedBoundaries: "Shows containment through nested boundaries",
   colorDistinction: "Distinguishes related elements by color",
   singleChoiceQuestions: "Presents independent single-choice questions",
-  submitSelectedAnswers: "Submits the selected answers",
+  submissionReflectsSelection: "The submission reflects the selected answers",
   textWithinBoxes: "Text stays within its boxes",
   textReadability: "Text is readable",
 } as const;

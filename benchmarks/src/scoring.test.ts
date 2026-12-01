@@ -277,7 +277,7 @@ test("a submit control that ignores one answer fails the interactive check", { s
   const result = await scorer.score(quiz, source, undefined, null);
   assert.deepEqual(
     result.checks.filter(({ pass }) => pass === false).map(({ id }) => id),
-    ["submitSelectedAnswers"],
+    ["submissionReflectsSelection"],
   );
 });
 
@@ -337,6 +337,6 @@ test("numeric radio values can submit labels alongside numbered questions", { sk
   const incomplete = await scorer.score(quiz, fixedAnswer, undefined, null);
   assert.deepEqual(
     incomplete.checks.filter(({ pass }) => pass === false).map(({ id }) => id),
-    ["submitSelectedAnswers"],
+    ["submissionReflectsSelection"],
   );
 });
