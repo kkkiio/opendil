@@ -1,0 +1,53 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import DilDemo from "../DilDemo.astro";
+import { findExample } from "../../lib/examples";
+import { loadReportSummaries } from "../../lib/reports";
+import { localeBase, t, type Lang } from "../../lib/i18n";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const ui = t(lang);
+const home = localeBase(import.meta.env.BASE_URL.replace(/\/$/, ""), lang);
+const reports = loadReportSummaries();
+
+const featured = [
+  { example: findExample("interactive", "quiz-radio-reveal"), note: ui.featuredQuiz },
+  { example: findExample("flow", "agent-pipeline"), note: ui.featuredFlow },
+].filter((entry) => entry.example !== undefined);
+---
+
+<BaseLayout title="OpenDIL" description="OpenDIL — an open implementation of the Dynamic Interface Language" lang={lang}>
+  <section class="mt-10 mb-4">
+    <h1 class="text-3xl font-bold text-sol-emph">OpenDIL</h1>
+    <p class="mt-4 max-w-2xl leading-relaxed">{ui.intro}</p>
+  </section>
+
+  <section>
+    {
+      featured.map(({ example, note }) => (
+        <div>
+          <p class="mt-8 text-sm text-sol-muted">{note}</p>
+          <DilDemo source={example.source} live preview />
+        </div>
+      ))
+    }
+    <p class="mt-2 text-sm">
+      <a href={`${home}/examples/`}>{ui.allExamples}</a>
+    </p>
+  </section>
+
+  {
+    reports.length > 0 && (
+      <section class="mt-12">
+        <h2 class="text-lg font-semibold text-sol-emph">{ui.benchmarkTitle}</h2>
+        <p class="mt-2 text-sol-muted">
+          {ui.benchmarkIntro} <a href={`${home}/benchmark/`}>{ui.benchmarkLink}</a>
+        </p>
+      </section>
+    )
+  }
+</BaseLayout>

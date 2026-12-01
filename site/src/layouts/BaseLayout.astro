@@ -1,16 +1,21 @@
 ---
 import "../styles/global.css";
+import { alternatePath, localeBase, t, type Lang } from "../lib/i18n";
 
 interface Props {
   title: string;
   description?: string;
+  lang: Lang;
 }
 
-const { title, description } = Astro.props;
-const base = import.meta.env.BASE_URL;
+const { title, description, lang } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const home = localeBase(base, lang);
+const ui = t(lang);
+const alternate = alternatePath(Astro.url.pathname, base);
 ---
 
-<html lang="zh-CN">
+<html lang={lang === "zh" ? "zh-CN" : "en"}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -20,10 +25,11 @@ const base = import.meta.env.BASE_URL;
   <body>
     <header class="mx-auto max-w-4xl px-6 pt-10 pb-2">
       <nav class="flex items-baseline gap-5 text-sm">
-        <a href={base} class="font-semibold text-sol-emph no-underline">OpenDIL</a>
-        <a href={`${base}/examples/`}>例子</a>
-        <a href={`${base}/benchmark/`}>Benchmark</a>
+        <a href={`${home}/`} class="font-semibold text-sol-emph no-underline">OpenDIL</a>
+        <a href={`${home}/examples/`}>{ui.examples}</a>
+        <a href={`${home}/benchmark/`}>{ui.benchmark}</a>
         <a href="https://github.com/kkkiio/opendil" class="ml-auto text-sol-muted">GitHub</a>
+        <a href={alternate} class="text-sol-muted">{ui.switcher}</a>
       </nav>
     </header>
     <main class="mx-auto max-w-4xl px-6 pb-16">

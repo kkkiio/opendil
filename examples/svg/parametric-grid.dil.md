@@ -1,5 +1,5 @@
 <box border radius="lg" padding={3} gap={2}>
-  <text size="sm" color="secondary">4 × 8 的 tile 布局，奇偶列交替着色</text>
+  <text size="sm" color="secondary">4 × 8 tile layout, alternating column shading</text>
   <svg viewBox="0 0 300 120" width="100%" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">

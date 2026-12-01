@@ -7,6 +7,11 @@ export default defineConfig({
   base: "/opendil",
   output: "static",
   integrations: [react()],
+  i18n: {
+    defaultLocale: "en",
+    locales: ["en", "zh"],
+    routing: { prefixDefaultLocale: false },
+  },
   vite: {
     plugins: [tailwindcss()],
   },

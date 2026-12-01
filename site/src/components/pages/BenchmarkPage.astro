@@ -1,0 +1,16 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { t, type Lang } from "../../lib/i18n";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const ui = t(lang);
+---
+
+<BaseLayout title={ui.benchmark} description="How well models generate DIL" lang={lang}>
+  <h1 class="mt-8 mb-2 text-2xl font-bold text-sol-emph">{ui.benchmarkTitle}</h1>
+  <p class="text-sol-muted">{ui.benchmarkEmpty}</p>
+</BaseLayout>

@@ -1,18 +1,18 @@
-## 怎么读这组数据
+## How to read these metrics
 
-三层的口径不同，**不要混用**：
+The layers measure different things — **don't mix them up**:
 
-| 指标 | 口径 | 用途 |
+| Metric | Scope | Used for |
 |---|---|---|
-| QPS | 网关 | 容量规划 |
-| P99 | 端到端 | 体验验收 |
+| QPS | gateway | capacity planning |
+| P99 | end-to-end | experience sign-off |
 
-> 采样窗口是 5 分钟，短于一次发布的观察期。
+> The sampling window is 5 minutes, shorter than one release observation period.
 
-1. 先看 P99 有没有回归
-2. 再看 QPS 是否被限流
+1. First check whether P99 regressed
+2. Then check whether QPS is being throttled
 
-排队长度只取决于到达率与停留时间：
+Queue length depends only on arrival rate and residence time:
 
 $$
 Q = \lambda W
@@ -24,6 +24,6 @@ hey -z 30s -c 50 https://example.com/api
 
 ---
 
-*采样窗口*短于一次发布的观察期，所以这组数字只对当前版本成立。
+The *sampling window* is shorter than one release observation period, so these numbers only hold for the current version.
 
-压测脚本见 [示例仓库](https://example.com/bench "压测脚本")。
+Load-test script in the [example repo](https://example.com/bench "load-test script").
