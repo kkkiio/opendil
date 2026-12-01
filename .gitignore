@@ -10,3 +10,7 @@ benchmarks/report.json
 .env
 .env.local
 test-results/
+
+# site build output
+site/dist/
+site/.astro/

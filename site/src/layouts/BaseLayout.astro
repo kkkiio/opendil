@@ -1,0 +1,33 @@
+---
+import "../styles/global.css";
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description } = Astro.props;
+const base = import.meta.env.BASE_URL;
+---
+
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} · OpenDIL</title>
+    {description && <meta name="description" content={description} />}
+  </head>
+  <body>
+    <header class="mx-auto max-w-4xl px-6 pt-10 pb-2">
+      <nav class="flex items-baseline gap-5 text-sm">
+        <a href={base} class="font-semibold text-sol-emph no-underline">OpenDIL</a>
+        <a href={`${base}/examples/`}>例子</a>
+        <a href={`${base}/benchmark/`}>Benchmark</a>
+        <a href="https://github.com/kkkiio/opendil" class="ml-auto text-sol-muted">GitHub</a>
+      </nav>
+    </header>
+    <main class="mx-auto max-w-4xl px-6 pb-16">
+      <slot />
+    </main>
+  </body>
+</html>

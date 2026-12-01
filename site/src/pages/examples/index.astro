@@ -1,0 +1,28 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import DilDemo from "../../components/DilDemo.astro";
+import { loadExamples } from "../../lib/examples";
+
+const examples = loadExamples();
+const categories = [...new Set(examples.map((example) => example.category))];
+const label = (category: string) => category[0].toUpperCase() + category.slice(1);
+---
+
+<BaseLayout title="例子" description="DIL 示例画廊：源码与渲染效果对照">
+  <h1 class="mt-8 mb-2 text-2xl font-bold text-sol-emph">示例画廊</h1>
+  {
+    categories.map((category) => (
+      <section>
+        <h2 class="mt-10 mb-1 text-lg font-semibold text-sol-emph">{label(category)}</h2>
+        {examples
+          .filter((example) => example.category === category)
+          .map((example) => (
+            <div>
+              <h3 class="mt-6 text-sm font-medium text-sol-muted">{example.title}</h3>
+              <DilDemo source={example.source} live preview />
+            </div>
+          ))}
+      </section>
+    ))
+  }
+</BaseLayout>
