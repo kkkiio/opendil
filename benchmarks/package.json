@@ -2,7 +2,7 @@
   "name": "@kkkiio/dil-benchmarks",
   "private": true,
   "version": "0.1.0",
-  "description": "DIL model evaluation and benchmark suite (Coding Agent + Direct Chat tracks)",
+  "description": "DIL model evaluation and benchmark suite",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -15,7 +15,12 @@
     "@earendil-works/pi-ai": "^1.5.2",
     "@earendil-works/pi-coding-agent": "^1.5.2",
     "@kkkiio/dil-core": "workspace:*",
-    "@kkkiio/dil-runtime": "workspace:*"
+    "@kkkiio/dil-react": "workspace:*",
+    "@kkkiio/dil-runtime": "workspace:*",
+    "@playwright/test": "^1.65.1",
+    "esbuild": "^0.28.2",
+    "react": "19.2.6",
+    "react-dom": "19.2.6"
   },
   "engines": {
     "node": ">=22.19.0"

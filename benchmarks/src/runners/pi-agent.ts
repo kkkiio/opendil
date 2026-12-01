@@ -1,5 +1,5 @@
 /**
- * Coding Agent track runner: runs a real Pi agent session with coding tools (`read`,
+ * Pi agent runner: runs a real Pi agent session with coding tools (`read`,
  * `bash`, `edit`, `write`), high reasoning effort by default, and an optional
  * `--network=none` Docker repo sandbox when a case specifies `projectRepo`.
  */
@@ -106,7 +106,6 @@ export async function createPiAgentRunner(options: PiAgentRunnerOptions): Promis
     options.thinkingLevel ?? (process.env.DIL_EVAL_THINKING as EvalThinkingLevel | undefined) ?? "high";
 
   return {
-    track: "agent",
     label: `${model.provider}/${model.id}`,
     run: (prompt, runOptions) =>
       runPiSession(modelRuntime, model, prompt, {

@@ -146,6 +146,7 @@ export function DilRenderer({
           ref={rootRef}
           className={cn("dil-root flex min-w-0 flex-col gap-2 text-sm leading-6", className)}
           data-dil-errors={snapshot?.errors}
+          data-dil-ready={snapshot !== undefined}
         >
           {snapshot ? (
             renderNodes(snapshot.tree, instance, null)

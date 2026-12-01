@@ -139,3 +139,30 @@ test("Markdown relative links remain clickable in the card", () => {
   assert.match(html, /href="\.\/guide"/);
   assert.match(html, /href="#section"/);
 });
+
+test("the root and primitives expose rendered-output observability hooks", () => {
+  const source = [
+    "<box border padding={2}><row gap={1}><col><text>inside</text></col></row></box>",
+    "<grid columns={2}><grid-item><text>cell</text></grid-item></grid>",
+    '<svg viewBox="0 0 10 10"><rect width="10" height="10"/></svg>',
+  ].join("\n");
+  const html = renderToString(createElement(DilRenderer, { source, execution: "direct" }));
+  assert.match(html, /data-dil-ready="true"/);
+  assert.match(html, /data-dil-layout="box"/);
+  assert.match(html, /data-dil-layout="row"/);
+  assert.match(html, /data-dil-layout="col"/);
+  assert.match(html, /data-dil-layout="grid"/);
+  assert.match(html, /data-dil-svg=""/);
+});
+
+test("radio inputs keep string and numeric DIL values in the DOM", () => {
+  const source = [
+    "<radio-group value={0} onChange={() => undefined}>",
+    "<radio value={0}>Zero</radio>",
+    '<radio value="B">B</radio>',
+    "</radio-group>",
+  ].join("\n");
+  const html = renderToString(createElement(DilRenderer, { source, execution: "direct" }));
+  assert.match(html, /type="radio"[^>]*value="0"/);
+  assert.match(html, /type="radio"[^>]*value="B"/);
+});

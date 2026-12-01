@@ -1,0 +1,221 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { type Browser, chromium } from "@playwright/test";
+import { build } from "esbuild";
+import {
+  type CaseResult,
+  type CaseTrace,
+  CHECK_LABELS,
+  type CheckResult,
+  type DilCase,
+  scoreCase,
+} from "../scoring.ts";
+import { checkSubmission, quizEvidence } from "./quiz-check.ts";
+import { assessSvgLayout, requestSvgJudge, SVG_CHECKS } from "./svg-judge.ts";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+type SvgJudge = (screenshots: readonly Buffer[]) => Promise<readonly CheckResult[]>;
+
+interface RenderSession {
+  readonly browser: Browser;
+  readonly bundle: string;
+  readonly css: string;
+}
+
+/** Evaluate the product renderer and optional SVG screenshot judge. Close after all cases finish. */
+export class DilEvalScorer {
+  private session?: Promise<RenderSession>;
+
+  private readonly provider: string;
+
+  constructor(provider: string) {
+    this.provider = provider;
+  }
+
+  /** Score one answer. Pass a null judge to record the SVG checks as unscored. */
+  async score(
+    dilCase: DilCase,
+    text: string,
+    trace?: CaseTrace,
+    judge: SvgJudge | null = (screenshots) =>
+      assessSvgLayout(
+        dilCase.prompt,
+        async (input) => (await requestSvgJudge(this.provider, screenshots, input)).output,
+      ),
+  ): Promise<CaseResult> {
+    this.session ??= this.start();
+    const { browser, bundle, css } = await this.session;
+    const page = await browser.newPage({ viewport: { width: 900, height: 800 }, deviceScaleFactor: 2 });
+    const errors: string[] = [];
+    const screenshots: Buffer[] = [];
+    let diagramCount = 0;
+    const checks: CheckResult[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    try {
+      await page.route("https://dil-bench.test/**", (route) => {
+        const url = route.request().url();
+        if (url.endsWith("/host.js")) return route.fulfill({ contentType: "text/javascript", body: bundle });
+        if (url.endsWith("/harness.css")) return route.fulfill({ contentType: "text/css", body: css });
+        return route.fulfill({
+          contentType: "text/html",
+          body: '<!doctype html><title>DIL benchmark</title><link rel="stylesheet" href="/harness.css"><div id="app"></div><script src="/host.js"></script>',
+        });
+      });
+      await page.goto("https://dil-bench.test/");
+      await page.waitForFunction(() => typeof window.renderDilForEval === "function");
+      await page.evaluate((source) => window.renderDilForEval(source), text);
+      const root = page.locator(".dil-root");
+      const ready = await page
+        .locator('.dil-root[data-dil-ready="true"]')
+        .waitFor({ state: "attached", timeout: 8_000 })
+        .then(
+          () => true,
+          (error: unknown) => {
+            if (!(error instanceof Error) || error.name !== "TimeoutError") throw error;
+            return false;
+          },
+        );
+      const errorCount = ready ? Number(await root.getAttribute("data-dil-errors")) : 0;
+      checks.push({
+        id: "renderClean",
+        label: CHECK_LABELS.renderClean,
+        pass: ready && !errorCount && errors.length === 0,
+        detail:
+          errors[0] ??
+          (!ready
+            ? "DIL rendering did not finish."
+            : errorCount
+              ? `Runtime errors caught (${errorCount}).`
+              : undefined),
+      });
+
+      if (ready) {
+        await page.evaluate(() => document.fonts.ready.then(() => undefined));
+        const needsQuiz = dilCase.checks.some(
+          ({ id }) => id === "singleChoiceQuestions" || id === "submissionReflectsSelection",
+        );
+        const needsLayoutJudge = dilCase.checks.some(({ id }) => id === "textWithinBoxes" || id === "textReadability");
+        const quiz = needsQuiz ? await quizEvidence(root) : null;
+        const diagram = await page.evaluate(() => window.dilDiagramEvidence());
+        const svgs = needsLayoutJudge ? await root.locator("svg[data-dil-svg]:not(svg svg):visible").all() : [];
+        diagramCount = svgs.length;
+        if (judge) {
+          for (const svg of svgs) {
+            screenshots.push(await svg.screenshot({ type: "png", animations: "disabled", timeout: 10_000 }));
+          }
+        }
+        for (const check of dilCase.checks) {
+          if ((check.id === "textWithinBoxes" || check.id === "textReadability") && diagramCount > 0) {
+            continue;
+          }
+          const atLeast = "atLeast" in check ? (check.atLeast ?? 1) : 1;
+          let pass: boolean;
+          let detail: string;
+          switch (check.id) {
+            case "labeledConcepts":
+              pass = diagram.labels.length >= atLeast;
+              detail = `Found ${diagram.labels.length} labeled concepts. The minimum is ${atLeast}.`;
+              break;
+            case "visibleConnections":
+            case "flowDirection": {
+              const count = check.id === "flowDirection" ? diagram.directedConnections : diagram.connections;
+              pass = count >= atLeast;
+              detail = `Found ${count} connections. The minimum is ${atLeast}.`;
+              break;
+            }
+            case "nestedBoundaries":
+              pass = diagram.nesting.length > 0;
+              detail = pass
+                ? `${diagram.nesting[0]} contains ${diagram.nesting[1]}.`
+                : "Found no nested pair of labeled boundaries.";
+              break;
+            case "colorDistinction":
+              pass = diagram.colorPair.length > 0;
+              detail = pass
+                ? `${diagram.colorPair.join(" and ")} use distinct colors.`
+                : "Found no distinguishable colors among related elements.";
+              break;
+            case "textWithinBoxes":
+              pass = diagram.labels.length > 0;
+              detail = pass
+                ? "Native DIL layout boxes keep text within bounds."
+                : "Found no labeled boxes or diagrams.";
+              break;
+            case "textReadability":
+              pass = diagram.labels.length > 0;
+              detail = pass ? "Native DIL layout boxes render readable text." : "Found no labeled boxes or diagrams.";
+              break;
+            case "singleChoiceQuestions": {
+              const counts =
+                quiz?.groups.map(
+                  (choices) => new Set(choices.map(({ label, value }) => (value === "on" ? label : value))).size,
+                ) ?? [];
+              pass = quiz?.independent === true && counts.length === check.count && counts.every((count) => count >= 2);
+              detail = `Expected ${check.count} independent questions. Choices per question (${counts.join(", ") || "none"}).`;
+              break;
+            }
+            case "submissionReflectsSelection": {
+              const failure = quiz && (await checkSubmission(page, root, quiz, check.count));
+              pass = quiz !== null && failure === null;
+              detail = failure ?? "The host message changed with every selection change.";
+              break;
+            }
+          }
+          checks.push({ id: check.id, label: CHECK_LABELS[check.id], pass, detail });
+        }
+      } else {
+        for (const { id } of dilCase.checks) {
+          checks.push({ id, label: CHECK_LABELS[id], pass: null, detail: "DIL rendering did not finish." });
+        }
+      }
+    } finally {
+      await page.close();
+    }
+
+    if (diagramCount > 0) {
+      const requestedIds = dilCase.checks
+        .map(({ id }) => id)
+        .filter((id): id is (typeof SVG_CHECKS)[number] => (SVG_CHECKS as readonly string[]).includes(id));
+      let reason = "SVG screenshot review was disabled for this run.";
+      let judged: ReadonlyMap<string, CheckResult> | undefined;
+      try {
+        if (judge) {
+          judged = new Map((await judge(screenshots)).map((check) => [check.id, check]));
+        }
+      } catch (error) {
+        reason = error instanceof Error ? error.message : String(error);
+      }
+      for (const id of requestedIds) {
+        checks.push(judged?.get(id) ?? { id, label: CHECK_LABELS[id], pass: null, detail: reason });
+      }
+    }
+    return scoreCase(dilCase, text, trace, checks);
+  }
+
+  async close(): Promise<void> {
+    const session = this.session;
+    this.session = undefined;
+    if (!session) return;
+    const resolved = await session.catch(() => undefined);
+    await resolved?.browser.close();
+  }
+
+  private async start(): Promise<RenderSession> {
+    const result = await build({
+      entryPoints: [join(HERE, "host.tsx")],
+      bundle: true,
+      write: false,
+      jsx: "automatic",
+      format: "iife",
+      platform: "browser",
+      target: "chrome110",
+      define: { "process.env.NODE_ENV": '"production"' },
+      logLevel: "silent",
+    });
+    const bundle = result.outputFiles[0]?.text;
+    if (!bundle) throw new Error("Could not bundle the DIL benchmark renderer");
+    const browser = await chromium.launch();
+    return { browser, bundle, css: readFileSync(join(HERE, "harness.css"), "utf8") };
+  }
+}

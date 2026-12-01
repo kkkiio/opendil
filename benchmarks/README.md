@@ -1,31 +1,33 @@
 # OpenDIL Benchmarks
 
-Evaluates how effectively models use **DIL (Dynamic Interface Language)** to explain complex systems and build interactive cards, using `@kkkiio/dil-core` and `@kkkiio/dil-runtime/worker` for deterministic scoring.
+Does the model actually answer with DIL instead of a wall of prose?
 
-## Dual Tracks
+Each case is a real Pi agent session carrying the shipped `<dil>` system prompt.
+Cases live in [`src/cases.ts`](./src/cases.ts), checks in [`src/scoring.ts`](./src/scoring.ts).
 
-- **`agent` (default — Coding Agent track)**: Runs a real **Pi coding agent** session (`read`, `bash`, `edit`, `write`, default `thinkingLevel: "high"`) with optional `--network=none` Docker repo sandboxes (`projectRepo`). Measures whether high-reasoning coding agents can turn deep codebase findings into human-aligned DIL explanations instead of walls of dense text.
-- **`chat` (Direct Chat track)**: Calls any OpenAI-compatible Chat Completions endpoint directly via `fetch` (no tools or Docker needed) for general visual explanations and interactive UI cards.
+Every answer is rendered through `@kkkiio/dil-react` in real Chromium before scoring: the scorer waits for `data-dil-ready`, reads the runtime error tally and browser page errors, measures labeled boxes, connections, direction, nesting, and color distinctions from the rendered DOM/SVG geometry, and drives quiz cards through real radio buttons and submit buttons. Checks have the same shape for a case whether the answer uses SVG or native DIL layout; SVG `textWithinBoxes`/`textReadability` are graded by an image-model judge on screenshots, and checks the judge cannot score are reported as unscored rather than silently passing or failing.
 
-## Prompt Profiles
-
-- `full` (default): Full `DIL_SYSTEM_PROMPT` from `@kkkiio/dil-core/prompt` (complete reference + examples).
-- `light`: Compact syntax reference without full few-shot examples, to measure how models perform under lighter prompt budgets.
-
-## Usage
+The browser harness needs Chromium once per machine:
 
 ```bash
-# Offline scorer self-test (no API key or Docker required)
-pnpm --filter @kkkiio/dil-benchmarks test
-
-# Coding Agent track (Pi + Docker sandbox for repo cases)
-pnpm bench -- --track agent --provider opencode-go --model glm-5.3
-
-# Light prompt profile on a specific case
-pnpm bench -- --track agent --prompt light --provider deepseek --model deepseek-flash states
-
-# Direct Chat track (OpenAI-compatible endpoint)
-pnpm bench -- --track chat --provider openai --model gpt-5 interactive-quiz
+pnpm exec playwright install chromium
 ```
 
-Credentials resolve in order: environment variable (`<PROVIDER>_API_KEY` or provider-specific var), repo `.env`, then `~/.pi/agent/auth.json`.
+## Run
+
+```bash
+pnpm bench                                            # live, DeepSeek, DIL prompt
+pnpm bench -- --provider opencode-go --model glm-5.3
+pnpm bench -- --runs 3                                # sample variance
+pnpm bench -- states                                  # selected cases only
+pnpm bench -- --dry                                   # score the committed recordings, no key
+pnpm bench -- --record                                # refresh the recordings from a live run
+
+# Offline scorer self-test (no API key or Docker required)
+pnpm --filter @kkkiio/dil-benchmarks test
+```
+
+- Credentials resolve in order: environment variable (`<PROVIDER>_API_KEY` or a provider-specific variable), repo `.env`, then `~/.pi/agent/auth.json`.
+- Cases with `projectRepo` run inside a `--network=none` Docker sandbox checkout.
+- Live runs judge SVG screenshots with the provider's image-capable `glm-5.3-flash`; `--dry` passes a null judge, so those checks are unscored.
+- A run prints a score table and writes `reports/<provider>-<model>.json`; `report.json` points at the latest run. `--dry` never touches these files.
