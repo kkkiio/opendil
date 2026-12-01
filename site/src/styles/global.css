@@ -1,0 +1,59 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+@source "../../../packages/react/dist";
+
+/* Tufte paper palette with Solarized accents, same as the author's blog. */
+@theme {
+  --color-sol-bg: #fffff8;
+  --color-sol-bg-hl: #f4f3ea;
+  --color-sol-body: #111111;
+  --color-sol-muted: #555555;
+  --color-sol-emph: #000000;
+  --color-sol-yellow: #b58900;
+  --color-sol-orange: #cb4b16;
+  --color-sol-red: #dc322f;
+  --color-sol-magenta: #d33682;
+  --color-sol-violet: #6c71c4;
+  --color-sol-blue: #268bd2;
+  --color-sol-cyan: #2aa198;
+  --color-sol-green: #859900;
+
+  /* Design tokens consumed by @kkkiio/dil-react primitives. */
+  --color-background: #fffff8;
+  --color-foreground: #111111;
+  --color-card: #f4f3ea;
+  --color-secondary: #f4f3ea;
+  --color-muted: #ece5d8;
+  --color-muted-foreground: #555555;
+  --color-primary: #268bd2;
+  --color-primary-foreground: #fffff8;
+  --color-accent: #2aa198;
+  --color-accent-foreground: #fffff8;
+  --color-destructive: #dc322f;
+  --color-border: #dcd6c8;
+
+  --font-reading: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC",
+    sans-serif;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-sol-yellow) 30%, transparent);
+}
+
+body {
+  background: var(--color-sol-bg);
+  color: var(--color-sol-body);
+  font-family: var(--font-reading);
+}
+
+a {
+  color: var(--color-sol-blue);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--color-sol-blue) 40%, transparent);
+  text-underline-offset: 3px;
+}
+a:hover {
+  text-decoration-color: var(--color-sol-blue);
+}

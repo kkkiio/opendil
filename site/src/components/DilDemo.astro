@@ -1,0 +1,116 @@
+---
+import DilCard from './DilCard';
+import { highlightDil } from '../lib/dil-highlight';
+
+/**
+ * Showcase card for one DIL snippet with source/rendered tabs.
+ *
+ * `live` hydrates the rendered pane in the visitor's browser; `preview` selects the
+ * rendered tab initially instead of the source tab.
+ */
+interface Props {
+  source: string;
+  live?: boolean;
+  preview?: boolean;
+}
+
+const { source, live = false, preview = false } = Astro.props;
+
+let hash = 5381;
+for (let i = 0; i < source.length; i++) hash = ((hash << 5) + hash + source.charCodeAt(i)) | 0;
+const id = `dil${(hash >>> 0).toString(36)}`;
+const name = `${id}-tab`;
+
+const highlighted = await highlightDil(source.trim());
+---
+
+<div class="dil-demo not-prose">
+  <input type="radio" name={name} id={`${id}-view`} checked={preview} aria-label="渲染效果" />
+  <label class="tab" for={`${id}-view`} title="渲染效果">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  </label>
+  <input type="radio" name={name} id={`${id}-src`} checked={!preview} aria-label="DIL 源码" />
+  <label class="tab" for={`${id}-src`} title="DIL 源码">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="16 18 22 12 16 6" />
+      <polyline points="8 6 2 12 8 18" />
+    </svg>
+  </label>
+  <div class="pane pane-src" set:html={highlighted} />
+  <div class="pane pane-view">
+    {live ? <DilCard source={source} client:visible /> : <DilCard source={source} />}
+  </div>
+</div>
+
+<style>
+  .dil-demo {
+    margin: 2rem 0;
+    border: 1px solid var(--color-sol-bg-hl);
+    border-radius: 0.5rem;
+    overflow: hidden;
+    font-family: var(--font-reading);
+  }
+
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  input:focus-visible + label.tab {
+    outline: 2px solid var(--color-sol-blue);
+    outline-offset: 2px;
+  }
+
+  .tab {
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    line-height: 1.25rem;
+    padding: 0.5rem 0.625rem;
+    color: var(--color-sol-muted);
+    user-select: none;
+    background: transparent;
+    border-bottom: 2px solid var(--color-sol-bg-hl);
+  }
+
+  .tab:hover {
+    color: var(--color-sol-body);
+  }
+
+  .tab svg {
+    width: 0.95rem;
+    height: 0.95rem;
+  }
+
+  input:checked + label.tab {
+    color: var(--color-sol-emph);
+    border-bottom-color: var(--color-sol-blue);
+  }
+
+  .pane {
+    display: none;
+  }
+
+  input:nth-of-type(1):checked ~ .pane-view,
+  input:nth-of-type(2):checked ~ .pane-src {
+    display: block;
+  }
+
+  .pane-src :global(pre) {
+    margin: 0;
+    padding: 1rem 1.25rem;
+    overflow-x: auto;
+    background: transparent !important;
+    font-size: 0.8125rem;
+    line-height: 1.6;
+  }
+
+  .pane-view {
+    padding: 1rem 1.25rem;
+    background: var(--color-sol-bg);
+  }
+</style>
