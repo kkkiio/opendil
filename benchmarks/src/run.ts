@@ -139,7 +139,6 @@ function report(summary: VariantSummary, options: Options, generator: BenchmarkR
     return;
   }
   const body = `${JSON.stringify({ model: generator?.label ?? "unknown", capturedAt: new Date().toISOString(), summary }, null, 2)}\n`;
-  // `<reports>/<provider>-<model>.json` keeps a matrix; `report.json` stays the latest run.
   const slug = (generator?.label ?? "unknown").replaceAll("/", "-").replaceAll(" ", "-");
   writeFile(join(REPORTS, `${slug}.json`), body);
   writeFile(REPORT, body);

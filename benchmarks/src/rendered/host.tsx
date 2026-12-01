@@ -6,10 +6,10 @@ import { type DiagramEvidence, diagramEvidence } from "./diagram-evidence.ts";
 window.dilSubmittedPrompts = [];
 
 function EvalHost() {
-  const [source, setSource] = React.useState("");
+  const [render, setRender] = React.useState<{ source: string; revision: number }>();
   window.renderDilForEval = (next) => {
     window.dilSubmittedPrompts = [];
-    setSource(next);
+    setRender((previous) => ({ source: next, revision: (previous?.revision ?? 0) + 1 }));
   };
   window.dilDiagramEvidence = (): DiagramEvidence => {
     const root = document.querySelector<HTMLElement>(".dil-root");
@@ -25,7 +25,7 @@ function EvalHost() {
         },
       }}
     >
-      <DilRenderer source={source} execution="sandbox" />
+      {render ? <DilRenderer key={render.revision} source={render.source} execution="sandbox" /> : null}
     </DilHostContext.Provider>
   );
 }
