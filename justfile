@@ -10,6 +10,11 @@ all:
     pnpm test
     pnpm build
 
+# Regenerate committed codegen artifacts.
+gen:
+    pnpm --filter @kkkiio/dil-core gen
+    pnpm --filter @kkkiio/dil-runtime gen
+
 # Lint + format check (biome).
 check:
     pnpm check
