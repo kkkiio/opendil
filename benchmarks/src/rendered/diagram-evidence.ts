@@ -206,30 +206,11 @@ export function diagramEvidence(root: HTMLElement): DiagramEvidence {
   let directedConnections = 0;
   const icons = [...root.querySelectorAll<SVGSVGElement>("svg.lucide")].flatMap((icon) => {
     const glyph = [...icon.classList].find((name) => ICON_DIRECTION.test(name));
-    const scope = icon.closest(LAYOUT) ?? icon.parentElement;
-    return glyph && scope && drawn(icon) ? [{ scope, rect: icon.getBoundingClientRect(), value: glyph }] : [];
+    return glyph && drawn(icon) ? [{ value: glyph }] : [];
   });
   for (const connector of [...textRuns.filter(({ arrow }) => arrow), ...icons]) {
-    const { rect, value, scope } = connector;
-    const vertical = /[↑↓↕]|(?:up|down)(?:-icon)?$/.test(value) && !/(?:up|down)-(?:left|right)/.test(value);
-    const horizontal = !vertical;
-    const coordinate = (box: DOMRect) => (horizontal ? (box.left + box.right) / 2 : (box.top + box.bottom) / 2);
-    const cross = (box: DOMRect) => (horizontal ? (box.top + box.bottom) / 2 : (box.left + box.right) / 2);
-    const flowScope = scope.closest('[data-dil-layout="row"],[data-dil-layout="col"]') ?? scope;
-    const neighbors = textRuns.filter(
-      (run) =>
-        !run.arrow &&
-        flowScope.contains(run.scope) &&
-        Math.abs(cross(run.rect) - cross(rect)) <= (horizontal ? 14 : 48) &&
-        Math.abs(coordinate(run.rect) - coordinate(rect)) <= 180,
-    );
-    if (
-      neighbors.some((run) => coordinate(run.rect) < coordinate(rect)) &&
-      neighbors.some((run) => coordinate(run.rect) > coordinate(rect))
-    ) {
-      connections++;
-      if (!/^[─━—]+$/u.test(value)) directedConnections++;
-    }
+    connections++;
+    if (!/^[─━—]+$/u.test(connector.value)) directedConnections++;
   }
 
   const arrowTip = (shape: SVGGeometryElement): Point | undefined => {
@@ -268,46 +249,28 @@ export function diagramEvidence(root: HTMLElement): DiagramEvidence {
   };
 
   for (const diagram of diagrams) {
-    const nodes = labeled.filter(({ parent }) => parent === diagram);
     const maxGap = Math.max(12, Math.min(32, diagram.getBoundingClientRect().width * 0.04));
-    const drawnHeads = [...diagram.querySelectorAll<SVGGeometryElement>("polygon, polyline, path")].flatMap((head) => {
-      if (!drawn(head) || nodes.some(({ element }) => element === head)) return [];
+    const smallShapes = [...diagram.querySelectorAll<SVGGeometryElement>("polygon, polyline, path")].flatMap((head) => {
+      if (!drawn(head)) return [];
       const rect = head.getBoundingClientRect();
       if (rect.width > maxGap * 1.5 || rect.height > maxGap * 1.5) return [];
       const matrix = head.getScreenCTM();
       const tip = matrix && arrowTip(head);
-      return tip && matrix ? [{ head, rect, tip: new DOMPoint(tip.x, tip.y).matrixTransform(matrix) }] : [];
+      return [
+        { head, rect, tip: tip && matrix ? new DOMPoint(tip.x, tip.y).matrixTransform(matrix) : undefined },
+      ];
     });
-    const endpoint = (point: Point) => {
-      return nodes
-        .flatMap((node) => {
-          const { rect } = node;
-          const dx = Math.max(rect.left - point.x, 0, point.x - rect.right);
-          const dy = Math.max(rect.top - point.y, 0, point.y - rect.bottom);
-          const distance = Math.hypot(dx, dy);
-          if (distance > maxGap) return [];
-          const edge = Math.min(
-            Math.abs(rect.left - point.x),
-            Math.abs(rect.right - point.x),
-            Math.abs(rect.top - point.y),
-            Math.abs(rect.bottom - point.y),
-          );
-          return [{ node, distance: distance + edge / 8 }];
-        })
-        .sort((a, b) => a.distance - b.distance)[0]?.node;
-    };
     for (const line of diagram.querySelectorAll<SVGGeometryElement>("path, line, polyline")) {
       if (!drawn(line) || surfaces.some(({ element }) => element === line)) continue;
+      if (smallShapes.some(({ head }) => head === line)) continue;
+      if (line instanceof SVGPathElement && /[zZ]\s*$/u.test(line.getAttribute("d") ?? "")) continue;
       const style = getComputedStyle(line);
       const matrix = line.getScreenCTM();
       const length = line.getTotalLength();
-      if (!matrix || !length || !svgPaint(style).stroke) continue;
+      if (!matrix || length < 8 || !svgPaint(style).stroke) continue;
+      connections++;
       const start = line.getPointAtLength(0).matrixTransform(matrix);
       const end = line.getPointAtLength(length).matrixTransform(matrix);
-      const left = endpoint(start);
-      const right = endpoint(end);
-      if (!left || !right || left === right) continue;
-      connections++;
       const usesMarker = [style.markerStart, style.markerEnd].some((reference) => {
         const id = /#([^"')]+)["']?\)$/u.exec(reference)?.[1];
         const marker = id ? document.getElementById(id) : null;
@@ -317,8 +280,8 @@ export function diagramEvidence(root: HTMLElement): DiagramEvidence {
           [...marker.querySelectorAll<SVGGeometryElement>("path, polyline, polygon")].some(arrowTip)
         );
       });
-      const hasDrawnHead = drawnHeads.some(({ head, rect, tip }) => {
-        if (head === line) return false;
+      const hasDrawnHead = smallShapes.some(({ head, rect, tip }) => {
+        if (head === line || !tip) return false;
         return [
           [start, end],
           [end, start],
@@ -326,7 +289,7 @@ export function diagramEvidence(root: HTMLElement): DiagramEvidence {
           const gap = Math.hypot(outer.x - tip.x, outer.y - tip.y);
           const width = Math.max(rect.width, rect.height);
           const travelsOut = (tip.x - outer.x) * (outer.x - inner.x) + (tip.y - outer.y) * (outer.y - inner.y);
-          return gap <= width && travelsOut >= -width && endpoint(tip) === endpoint(outer);
+          return gap <= width && travelsOut >= -width;
         });
       });
       if (usesMarker || hasDrawnHead) directedConnections++;

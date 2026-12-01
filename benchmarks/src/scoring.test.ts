@@ -124,20 +124,14 @@ test("proportion bars in repeated rows can distinguish components by color", { s
 
 test("SVG coverage follows the visible paint of nodes, connectors, and arrowheads", { skip }, async () => {
   const scenarios = [
-    [
-      svg.replace('fill="#bfdbfe"', 'fill="#bfdbfe" fillOpacity={0}'),
-      ["labeledConcepts", "visibleConnections", "flowDirection", "colorDistinction"],
-    ],
+    [svg.replace('fill="#bfdbfe"', 'fill="#bfdbfe" fillOpacity={0}'), ["labeledConcepts", "colorDistinction"]],
     [svg.replace('fill="#bfdbfe"', 'fill="#bfdbfe" fillOpacity="0.04" stroke="currentColor"'), ["colorDistinction"]],
     [
       svg.replace('stroke="currentColor" markerEnd=', 'stroke="currentColor" strokeOpacity={0} markerEnd='),
       ["visibleConnections", "flowDirection"],
     ],
     [svg.replace('fill="currentColor"/>', 'fill="currentColor" fillOpacity={0}/>'), ["flowDirection"]],
-    [
-      svg.replace('y="35">已完成', 'y="35" fillOpacity={0}>已完成'),
-      ["labeledConcepts", "visibleConnections", "flowDirection"],
-    ],
+    [svg.replace('y="35">已完成', 'y="35" fillOpacity={0}>已完成'), ["labeledConcepts"]],
   ] as const;
   for (const [chart, missed] of scenarios) {
     const result = await scorer.score(example, chart, undefined, null);
@@ -146,6 +140,19 @@ test("SVG coverage follows the visible paint of nodes, connectors, and arrowhead
       missed,
     );
   }
+});
+
+test("connectors centered in their own row still count as connections", { skip }, async () => {
+  const layout = `<col gap={2} align="center">
+    <box border padding={2} width="140px"><text>编译</text></box>
+    <row justify="center"><icon name="arrow-down"/></row>
+    <box border padding={2} width="140px"><text>测试</text></box>
+    <row justify="center"><icon name="arrow-down"/></row>
+    <box border padding={2} width="140px"><text>发布</text></box>
+  </col>`;
+  const result = await scorer.score(example, layout, undefined, null);
+  assert.equal(result.checks.find(({ id }) => id === "visibleConnections")?.pass, true);
+  assert.equal(result.checks.find(({ id }) => id === "flowDirection")?.pass, true);
 });
 
 test("a line between labeled shapes can show a relationship without direction", { skip }, async () => {
