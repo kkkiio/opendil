@@ -17,7 +17,7 @@ opendil/
 │   └── react/                     # @kkkiio/dil-react — Chromium tests in e2e/, DilRenderer (execution
 │                                  #   "sandbox" | "direct"), tokens, svg-map, KaTeX,
 │                                  #   host overrides via DilComponents.
-├── spec/                          # formal specification: dil.ebnf + design/empirical reports
+├── spec/                          # formal specification: dil.ebnf
 ├── examples/                      # curated .dil.md corpus, organized by pattern
 └── benchmarks/                    # @kkkiio/dil-benchmarks — npm-private ("private": true),
                                    #   never ships answer keys
