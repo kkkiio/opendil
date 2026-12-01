@@ -1,7 +1,6 @@
 @import "tailwindcss";
+@import "katex/dist/katex.min.css";
 
-/* DilRenderer emits its token classes at runtime from this package; Tailwind's
-   automatic source detection skips node_modules, so point it there explicitly. */
 @source "../../../packages/react/dist";
 
 /* Tufte paper palette with Solarized accents, same as the author's blog. */

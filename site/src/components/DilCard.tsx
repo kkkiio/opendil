@@ -2,9 +2,8 @@ import { DilHostContext, DilRenderer } from "@kkkiio/dil-react";
 import { useMemo, useState } from "react";
 
 /**
- * The blog's binding of DilRenderer: the DIL in these posts is authored content, so the
- * program runs directly — at build time for static cards, in the visitor's browser for
- * live ones. No sandbox is needed for trusted sources.
+ * DilRenderer binding for the showcase cards. The examples corpus is reviewed content,
+ * so the program runs directly; `issueNewTurn` submissions are echoed below the card.
  */
 export function DilCard({ source }: { source: string }) {
   const [sentPrompt, setSentPrompt] = useState<string | null>(null);

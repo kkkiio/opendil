@@ -9,13 +9,11 @@
         {#each [["Start", ["v1", "v1", "v1"]], ["Mid-rollout", ["v2", "v1", "v1"]], ["Done", ["v2", "v2", "v2"]]] as [stage, versions]}
           <row align="center" gap={2}>
             <box width="76px"><text size="xs" weight="medium">{stage}</text></box>
-            <row gap={1} flex={1}>
-              {#each versions as version}
-                <box background={version === "v1" ? "info" : "success"} border={{color: version === "v1" ? "info" : "success"}} radius="sm" align="center" justify="center" flex={1} minHeight="32px">
-                  <text size="xs" weight="semibold">{version}</text>
-                </box>
-              {/each}
-            </row>
+            {#each versions as version}
+              <box background={version === "v1" ? "info" : "success"} border={{color: version === "v1" ? "info" : "success"}} radius="sm" align="center" justify="center" flex={1} minHeight="32px">
+                <text size="xs" weight="semibold">{version}</text>
+              </box>
+            {/each}
           </row>
         {/each}
       </box>
@@ -31,27 +29,23 @@
       <box background="muted" radius="lg" padding={3} gap={2}>
         <row align="center" gap={2}>
           <box width="76px"><text size="xs" weight="medium">Blue pool</text></box>
-          <row gap={1} flex={1}>
-            {#each [1, 2, 3] as instance}
-              <box background="info" border={{color: "info"}} radius="sm" align="center" justify="center" flex={1} minHeight="32px">
-                <text size="xs" weight="semibold">v1</text>
-              </box>
-            {/each}
-          </row>
+          {#each [1, 2, 3] as instance}
+            <box background="info" border={{color: "info"}} radius="sm" align="center" justify="center" flex={1} minHeight="32px">
+              <text size="xs" weight="semibold">v1</text>
+            </box>
+          {/each}
         </row>
-        <row align="center" justify="center" gap={1} minHeight="32px">
+        <row align="center" justify="center" gap={1}>
           <icon name="arrow-down" size="sm"/>
           <text size="xs" weight="semibold">Switch traffic</text>
         </row>
         <row align="center" gap={2}>
           <box width="76px"><text size="xs" weight="medium">Green pool</text></box>
-          <row gap={1} flex={1}>
-            {#each [1, 2, 3] as instance}
-              <box background="success" border={{color: "success"}} radius="sm" align="center" justify="center" flex={1} minHeight="32px">
-                <text size="xs" weight="semibold">v2</text>
-              </box>
-            {/each}
-          </row>
+          {#each [1, 2, 3] as instance}
+            <box background="success" border={{color: "success"}} radius="sm" align="center" justify="center" flex={1} minHeight="32px">
+              <text size="xs" weight="semibold">v2</text>
+            </box>
+          {/each}
         </row>
       </box>
       <text size="sm">Both pools are ready when traffic moves from blue to green.</text>

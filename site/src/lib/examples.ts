@@ -8,7 +8,6 @@ export interface Example {
   readonly source: string;
 }
 
-// Astro runs the build/dev server with the site directory as cwd.
 const root = path.resolve(process.cwd(), "../examples");
 
 const ORDER = ["basics", "flow", "comparisons", "metrics", "svg", "interactive"];

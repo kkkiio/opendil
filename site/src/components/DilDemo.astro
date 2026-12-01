@@ -3,12 +3,10 @@ import DilCard from './DilCard';
 import { highlightDil } from '../lib/dil-highlight';
 
 /**
- * A showcase card for one ```dil fence: tabs switch between the DIL source (default —
- * these posts explain the language) and its rendered form.
+ * Showcase card for one DIL snippet with source/rendered tabs.
  *
- * Tab toggling is pure CSS (radio inputs), so static cards ship zero JavaScript. Live
- * cards (`live`) hydrate only when the visitor opens the rendered tab: while the pane
- * is display:none, Astro's IntersectionObserver never fires.
+ * `live` hydrates the rendered pane in the visitor's browser; `preview` selects the
+ * rendered tab initially instead of the source tab.
  */
 interface Props {
   source: string;
@@ -18,8 +16,6 @@ interface Props {
 
 const { source, live = false, preview = false } = Astro.props;
 
-// Stable id per source: two cards with identical content share a tab group, which is
-// harmless; two cards with different content never collide.
 let hash = 5381;
 for (let i = 0; i < source.length; i++) hash = ((hash << 5) + hash + source.charCodeAt(i)) | 0;
 const id = `dil${(hash >>> 0).toString(36)}`;
@@ -58,7 +54,6 @@ const highlighted = await highlightDil(source.trim());
     font-family: var(--font-reading);
   }
 
-  /* Radios stay keyboard-focusable but visually hidden; they hold the tab state. */
   input {
     position: absolute;
     opacity: 0;
