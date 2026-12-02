@@ -101,12 +101,19 @@ async function rescoreCases(path: string, options: Options, scorer: DilEvalScore
       process.stderr.write(`  unknown case ${existing.id} in report, skipped\n`);
       continue;
     }
-    if (typeof existing.text !== "string" || !existing.text) {
+    if (typeof existing.text !== "string") {
       process.stderr.write(`  case ${existing.id} has no embedded answer text, skipped\n`);
       continue;
     }
     const result = await scorer.score(dilCase, existing.text, undefined);
-    cases.push(result);
+    cases.push({
+      ...existing,
+      ...result,
+      toolCallCount: existing.toolCallCount,
+      toolNames: existing.toolNames,
+      assistantTurns: existing.assistantTurns,
+      trajectoryFile: existing.trajectoryFile,
+    });
     process.stdout.write(
       `  ${dilCase.id.padEnd(12)} rescore  ${String(result.score).padStart(3)}%  (${result.passed}/${result.total})  ${result.diagnostics}\n`,
     );
