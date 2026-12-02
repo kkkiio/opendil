@@ -2,7 +2,7 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import DilDemo from "../DilDemo.astro";
 import { findExample } from "../../lib/examples";
-import { loadReportSummaries } from "../../lib/reports";
+import { loadReports } from "../../lib/reports";
 import { localeBase, t, type Lang } from "../../lib/i18n";
 
 interface Props {
@@ -12,7 +12,7 @@ interface Props {
 const { lang } = Astro.props;
 const ui = t(lang);
 const home = localeBase(import.meta.env.BASE_URL.replace(/\/$/, ""), lang);
-const reports = loadReportSummaries();
+const reports = loadReports();
 
 const featured = [
   { example: findExample("interactive", "quiz-radio-reveal"), note: ui.featuredQuiz },

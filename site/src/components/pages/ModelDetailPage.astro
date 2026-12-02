@@ -1,0 +1,55 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import DilDemo from "../DilDemo.astro";
+import { t, type Lang } from "../../lib/i18n";
+import { shortModel, type Report } from "../../lib/reports";
+
+interface Props {
+  lang: Lang;
+  report: Report;
+}
+
+const { lang, report } = Astro.props;
+const ui = t(lang);
+const home = lang === "zh" ? "/opendil/zh" : "/opendil";
+
+function tone(score: number): string {
+  if (score >= 80) return "text-green-700";
+  if (score >= 50) return "text-yellow-700";
+  return "text-red-700";
+}
+---
+
+<BaseLayout title={`${shortModel(report.model)} · ${ui.benchmark}`} description="Model benchmark detail" lang={lang}>
+  <p class="mt-8 text-sm"><a href={`${home}/benchmark/`}>{ui.benchmarkBack}</a></p>
+  <h1 class="mt-2 mb-1 text-2xl font-bold text-sol-emph">{shortModel(report.model)}</h1>
+  <p class="text-sm text-sol-muted">
+    {report.model} · {ui.benchmarkCaptured} {report.capturedAt.slice(0, 10)} · {ui.benchmarkOverall}
+    <span class={`font-semibold tabular-nums ${tone(report.score)}`}> {report.score}%</span>
+  </p>
+
+  {report.cases.map((c) => (
+    <section class="mt-10">
+      <h2 class="text-lg font-semibold text-sol-emph">
+        <span class="font-mono">{c.id}</span>{" "}
+        <span class={`tabular-nums ${tone(c.score)}`}>{c.score}%</span>{" "}
+        <span class="text-sm font-normal text-sol-muted">
+          {c.passed}/{c.total}
+          {c.unscored > 0 ? ` (+${c.unscored} ${ui.benchmarkUnscored})` : ""} · {c.category}
+        </span>
+      </h2>
+      <div class="mt-3">
+        <DilDemo source={c.text} live preview />
+      </div>
+      <ul class="mt-3 space-y-1 text-xs">
+        {c.checks.map((check) => (
+          <li class={check.pass === false ? "text-red-700" : check.pass === null ? "text-sol-muted" : "text-green-700"}>
+            {check.pass === false ? "✗" : check.pass === null ? "–" : "✓"} {check.label}
+            {check.detail ? <span class="text-sol-muted"> — {check.detail}</span> : null}
+          </li>
+        ))}
+      </ul>
+      {c.diagnostics && <p class="mt-1 text-xs text-sol-muted">diagnostics: {c.diagnostics}</p>}
+    </section>
+  ))}
+</BaseLayout>
