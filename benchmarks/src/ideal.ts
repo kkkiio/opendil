@@ -25,33 +25,33 @@ export const IDEAL_ANSWERS: Record<string, string> = {
   quiz: `{@body const [first, setFirst] = DIL.useState("")}
 {@body const [second, setSecond] = DIL.useState("")}
 <box border padding={3} gap={3}>
-  <title>数据库事务入门测验</title>
-  <text>1. 一笔转账在同一个事务里扣款和入账。入账失败后，事务回滚了扣款。这体现了哪项 ACID 特性？</text>
+  <title>Introductory Database Transaction Quiz</title>
+  <text>1. A transfer debits and credits accounts in the same transaction. When the credit fails, the debit is rolled back. Which ACID property does this demonstrate?</text>
   <radio-group value={first} onChange={setFirst}>
-    <radio value="A">A. 原子性</radio>
-    <radio value="B">B. 隔离性</radio>
-    <radio value="C">C. 持久性</radio>
+    <radio value="A">A. Atomicity</radio>
+    <radio value="B">B. Isolation</radio>
+    <radio value="C">C. Durability</radio>
   </radio-group>
-  <text>2. 数据库确认订单事务提交成功后进程崩溃，重启后仍能查到这笔订单。这体现了哪项 ACID 特性？</text>
+  <text>2. The database crashes after confirming that an order transaction committed successfully, yet the order is still visible after restart. Which ACID property does this demonstrate?</text>
   <radio-group value={second} onChange={setSecond}>
-    <radio value="A">A. 隔离性</radio>
-    <radio value="B">B. 持久性</radio>
-    <radio value="C">C. 原子性</radio>
+    <radio value="A">A. Isolation</radio>
+    <radio value="B">B. Durability</radio>
+    <radio value="C">C. Atomicity</radio>
   </radio-group>
   {#if first && second}
-    <button onClick={() => GenUI.issueNewTurn("请批改数据库事务测验。第 1 题：" + first + "；第 2 题：" + second)}>交卷</button>
+    <button onClick={() => GenUI.issueNewTurn("Please grade the database transaction quiz. Question 1: " + first + "; Question 2: " + second)}>Submit answers</button>
   {/if}
 </box>`,
   "codemode-sandbox": `<box border padding={2}>
-  <badge>宿主进程</badge>
+  <badge>Host process</badge>
   <row gap={2}>
-    <box border padding={2}><text>隔离环境中的模型代码</text></box>
+    <box border padding={2}><text>Model code in the isolated environment</text></box>
     <icon name="arrow-right"/>
-    <box background="surface-secondary" padding={2}><text>由宿主转发工具调用</text></box>
+    <box background="surface-secondary" padding={2}><text>Tool calls forwarded by the host</text></box>
   </row>
 </box>`,
   "pi-system-prompt-construct": `<row gap={0}>
-  <box width="60%" padding={2} background="#dbeafe"><text>内置指令与工具定义 60%</text></box>
-  <box width="40%" padding={2} background="#fce7f3"><text>项目与技能上下文 40%</text></box>
+  <box width="60%" padding={2} background="#dbeafe"><text>Built-in instructions and tool definitions 60%</text></box>
+  <box width="40%" padding={2} background="#fce7f3"><text>Project and skill context 40%</text></box>
 </row>`,
 };

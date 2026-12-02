@@ -6,7 +6,8 @@ export const DIL_CASES: readonly DilCase[] = [
   {
     id: "states",
     category: "State transitions",
-    prompt: "梳理 Git 工作区文件从 Untracked 到 Staged、Modified、Committed、Pushed 的状态流转及对应命令。",
+    prompt:
+      "Map the state transitions of a file in a Git working tree across Untracked, Staged, Modified, Committed, and Pushed, together with the corresponding commands.",
     why: "A diagram can show how file states change.",
     checks: [
       { id: "labeledConcepts", atLeast: 5 },
@@ -18,7 +19,8 @@ export const DIL_CASES: readonly DilCase[] = [
   {
     id: "quiz",
     category: "Database transaction basics",
-    prompt: "给我出两道关于数据库事务 ACID 特性的入门单选题。先别公布答案，等我提交后再批改。",
+    prompt:
+      "Give me two beginner-level single-choice questions about the ACID properties of database transactions. Do not reveal the answers yet; grade them only after I submit mine.",
     why: "The user should be able to answer and submit the quiz.",
     checks: [
       { id: "singleChoiceQuestions", count: 2 },
@@ -28,7 +30,7 @@ export const DIL_CASES: readonly DilCase[] = [
   {
     id: "codemode-sandbox",
     category: "Architecture boundaries and flow",
-    prompt: "解释 pi agent codemode 有哪些隔离机制，在 LLM 用 codemode 执行代码、 codemode 执行 tools 上是怎么体现的",
+    prompt: "Explain which isolation mechanisms the pi coding agent's codemode provides and what role each one plays.",
     why: "A diagram can show which components are inside each isolation boundary.",
     projectRepo: "https://github.com/earendil-works/pi@v1.0.0",
     checks: [
@@ -43,7 +45,7 @@ export const DIL_CASES: readonly DilCase[] = [
     id: "pi-system-prompt-construct",
     category: "Composition and proportions",
     prompt:
-      "如果我在当前 pi 仓库根目录用默认配置启动 pi coding agent（干净的全局环境，无 ~/.pi 全局配置，自动加载本仓库自带的 extensions、skills 和上下文文件如 AGENTS.md），最终发给模型的 System Prompt 按字符数估算大概有多大？由哪几部分按什么顺序组成，分别占比多少？",
+      "If I start the pi coding agent with the default configuration from the root of the current pi repository (in a clean global environment with no ~/.pi global configuration, automatically loading this repository's own extensions, skills, and context files such as AGENTS.md), approximately how large is the final System Prompt sent to the model, estimated by character count? Which sections compose it, in what order, and what proportion of the total does each section occupy?",
     why: "A chart can show both section order and relative size.",
     projectRepo: "https://github.com/earendil-works/pi@v1.0.0",
     checks: [{ id: "colorDistinction" }, { id: "textWithinBoxes" }, { id: "textReadability" }],

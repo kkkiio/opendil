@@ -32,16 +32,19 @@ test("parser diagnostics fail on a malformed DIL answer", () => {
 test("SVG text bounds and readability can pass or fail independently", async () => {
   for (const verdict of [
     {
-      textWithinBoxes: { pass: true, reason: "文字均在方框内。" },
-      textReadability: { pass: false, reason: "Worker 框里的深色文字在黑底上难以辨认。" },
+      textWithinBoxes: { pass: true, reason: "All text stays within its boxes." },
+      textReadability: {
+        pass: false,
+        reason: "The dark text in the Worker box is hard to read against the black background.",
+      },
     },
     {
-      textWithinBoxes: { pass: true, reason: "文字均在方框内。" },
-      textReadability: { pass: false, reason: "框内各行间距不足，难以辨认。" },
+      textWithinBoxes: { pass: true, reason: "All text stays within its boxes." },
+      textReadability: { pass: false, reason: "The lines inside the boxes are too close together to read clearly." },
     },
     {
-      textWithinBoxes: { pass: false, reason: "待处理标签有几个字伸出方框。" },
-      textReadability: { pass: true, reason: "节点和各行文字间距清楚。" },
+      textWithinBoxes: { pass: false, reason: "Several characters in the Pending label extend beyond the box." },
+      textReadability: { pass: true, reason: "Nodes and lines of text are clearly spaced." },
     },
   ]) {
     const checks = await assessSvgLayout(example.prompt, async () => JSON.stringify(verdict));
@@ -67,24 +70,24 @@ test("the reference answers pass when rendered and the quiz sends each selected 
   }
 });
 
-const svg = `<svg viewBox="0 0 250 60">
+const svg = `<svg viewBox="0 0 270 60">
   <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
     <path d="M0 0 L8 4 L0 8 Z" fill="currentColor"/>
   </marker></defs>
   <g transform="translate(5 10)">
     <rect width="70" height="40" fill="#bfdbfe"/>
-    <text x="13" y="25">待处理</text>
+    <text x="13" y="25">Pending</text>
   </g>
   <line x1="75" y1="30" x2="163" y2="30" stroke="currentColor" markerEnd="url(#arrow)"/>
-  <rect x="165" y="10" width="80" height="40" fill="#fecaca"/>
-  <text x="176" y="35">已完成</text>
+  <rect x="165" y="10" width="100" height="40" fill="#fecaca"/>
+  <text x="176" y="35">Completed</text>
 </svg>`;
 
 test("a DIL layout and an SVG diagram satisfy the same flow and color checks", { skip }, async () => {
   const box = `<row align="center" gap={3}>
-    <box padding={2} background="#bfdbfe"><text>待处理</text></box>
+    <box padding={2} background="#bfdbfe"><text>Pending</text></box>
     <icon name="arrow-right"/>
-    <box padding={2} background="#fecaca"><text>已完成</text></box>
+    <box padding={2} background="#fecaca"><text>Completed</text></box>
   </row>`;
   for (const source of [box, svg]) {
     const result = await scorer.score(example, source, undefined, null);
@@ -103,13 +106,13 @@ test("proportion bars in repeated rows can distinguish components by color", { s
   assert.ok(scenario);
   const chart = `<box border gap={2}>
   <row align="center" gap={2}>
-    <text>项目上下文</text>
+    <text>Project context</text>
     <box height="8px" width="140px" background="surface-tertiary" clip>
       <box background="#16a34a" height="100%" width="90%"/>
     </box>
   </row>
   <row align="center" gap={2}>
-    <text>工具定义</text>
+    <text>Tool definitions</text>
     <box height="8px" width="60px" background="surface-tertiary" clip>
       <box background="#0284c7" height="100%" width="60%"/>
     </box>
@@ -131,7 +134,7 @@ test("SVG coverage follows the visible paint of nodes, connectors, and arrowhead
       ["visibleConnections", "flowDirection"],
     ],
     [svg.replace('fill="currentColor"/>', 'fill="currentColor" fillOpacity={0}/>'), ["flowDirection"]],
-    [svg.replace('y="35">已完成', 'y="35" fillOpacity={0}>已完成'), ["labeledConcepts"]],
+    [svg.replace('y="35">Completed', 'y="35" fillOpacity={0}>Completed'), ["labeledConcepts"]],
   ] as const;
   for (const [chart, missed] of scenarios) {
     const result = await scorer.score(example, chart, undefined, null);
@@ -144,11 +147,11 @@ test("SVG coverage follows the visible paint of nodes, connectors, and arrowhead
 
 test("connectors centered in their own row still count as connections", { skip }, async () => {
   const layout = `<col gap={2} align="center">
-    <box border padding={2} width="140px"><text>编译</text></box>
+    <box border padding={2} width="140px"><text>Compile</text></box>
     <row justify="center"><icon name="arrow-down"/></row>
-    <box border padding={2} width="140px"><text>测试</text></box>
+    <box border padding={2} width="140px"><text>Test</text></box>
     <row justify="center"><icon name="arrow-down"/></row>
-    <box border padding={2} width="140px"><text>发布</text></box>
+    <box border padding={2} width="140px"><text>Publish</text></box>
   </col>`;
   const result = await scorer.score(example, layout, undefined, null);
   assert.equal(result.checks.find(({ id }) => id === "visibleConnections")?.pass, true);
@@ -161,10 +164,10 @@ test("short connector paths with markers still count as connections", { skip }, 
       <path d="M0 0 L8 4 L0 8 Z" fill="currentColor"/>
     </marker></defs>
     <rect x="10" y="2" width="80" height="24" fill="#bfdbfe"/>
-    <text x="20" y="18">开始</text>
+    <text x="20" y="18">Start</text>
     <path d="M 50 26 L 50 52" stroke="currentColor" markerEnd="url(#arrow)"/>
     <rect x="10" y="56" width="80" height="24" fill="#fecaca"/>
-    <text x="20" y="72">结束</text>
+    <text x="20" y="72">End</text>
   </svg>`;
   const result = await scorer.score(example, compact, undefined, null);
   assert.equal(result.checks.find(({ id }) => id === "visibleConnections")?.pass, true);
@@ -199,12 +202,12 @@ test("the shape of an SVG arrowhead determines whether its line shows direction"
 
 test("labeled SVG boundaries can show containment", { skip }, async () => {
   const scenario: DilCase = { ...example, checks: [{ id: "labeledConcepts", atLeast: 2 }, { id: "nestedBoundaries" }] };
-  const nested = `<svg viewBox="0 0 150 120">
-    <rect x="1" y="1" width="120" height="100" fill="none" stroke="currentColor"/>
-    <text x="8" y="17">宿主进程</text>
+  const nested = `<svg viewBox="0 0 160 120">
+    <rect x="1" y="1" width="140" height="100" fill="none" stroke="currentColor"/>
+    <text x="8" y="17">Host process</text>
     <g transform="translate(12 24)">
-      <rect width="90" height="55" fill="none" stroke="currentColor"/>
-      <text x="9" y="25">隔离运行时</text>
+      <rect width="115" height="55" fill="none" stroke="currentColor"/>
+      <text x="9" y="25">Isolated runtime</text>
     </g>
   </svg>`;
   const result = await scorer.score(scenario, nested, undefined, null);
@@ -243,8 +246,8 @@ test("an optional SVG check can fail while the other passes", { skip }, async ()
   const result = await scorer.score(example, svg, undefined, (screenshots) => {
     assert.equal(screenshots.length, 1);
     return assessSvgLayout(example.prompt, async () => ({
-      textWithinBoxes: { pass: true, reason: "文字均在方框内。" },
-      textReadability: { pass: false, reason: "待处理标签紧贴左边框。" },
+      textWithinBoxes: { pass: true, reason: "All text stays within its boxes." },
+      textReadability: { pass: false, reason: "The Pending label is flush against the left border." },
     }));
   });
   assert.equal(result.unscored, 0);
@@ -284,20 +287,20 @@ test("a submit control that ignores one answer fails the interactive check", { s
 test("quiz answers can be submitted through a form", { skip }, async () => {
   const quiz = DIL_CASES.find(({ id }) => id === "quiz");
   assert.ok(quiz);
-  const source = `{@body const choices = ["原子性", "一致性", "隔离性"]}
+  const source = `{@body const choices = ["Atomicity", "Consistency", "Isolation"]}
 {@body const [first, setFirst] = DIL.useState(0)}
 {@body const [second, setSecond] = DIL.useState(0)}
 <box>
-  <text>第 1 题</text>
+  <text>Question 1</text>
   <radio-group value={first} onChange={setFirst}>
     {#each choices as choice, index}<radio value={index}>{choice}</radio>{/each}
   </radio-group>
-  <text>第 2 题</text>
+  <text>Question 2</text>
   <radio-group value={second} onChange={setSecond}>
     {#each choices as choice, index}<radio value={index}>{choice}</radio>{/each}
   </radio-group>
-  <form onSubmit={() => GenUI.issueNewTurn("第 1 题：" + choices[first] + "；第 2 题：" + choices[second])}>
-    <button>提交答案</button>
+  <form onSubmit={() => GenUI.issueNewTurn("Question 1: " + choices[first] + "; Question 2: " + choices[second])}>
+    <button>Submit answers</button>
   </form>
 </box>`;
 
@@ -311,21 +314,21 @@ test("quiz answers can be submitted through a form", { skip }, async () => {
 test("numeric radio values can submit labels alongside numbered questions", { skip }, async () => {
   const quiz = DIL_CASES.find(({ id }) => id === "quiz");
   assert.ok(quiz);
-  const source = `{@body const choices = ["原子性", "一致性", "隔离性"]}
+  const source = `{@body const choices = ["Atomicity", "Consistency", "Isolation"]}
 {@body const [first, setFirst] = DIL.useState(0)}
 {@body const [second, setSecond] = DIL.useState(0)}
 <box>
-  <text>第 1 题</text>
+  <text>Question 1</text>
   <radio-group value={first} onChange={setFirst}>
     {#each choices as choice, index}<radio value={index}>{choice}</radio>{/each}
   </radio-group>
-  <text>第 2 题</text>
+  <text>Question 2</text>
   <radio-group value={second} onChange={setSecond}>
     {#each choices as choice, index}<radio value={index}>{choice}</radio>{/each}
   </radio-group>
   <button
-    onClick={() => GenUI.issueNewTurn("第 1 题：" + choices[first] + "；第 2 题：" + choices[second])}
-  >提交答案</button>
+    onClick={() => GenUI.issueNewTurn("Question 1: " + choices[first] + "; Question 2: " + choices[second])}
+  >Submit answers</button>
 </box>`;
 
   const result = await scorer.score(quiz, source, undefined, null);
