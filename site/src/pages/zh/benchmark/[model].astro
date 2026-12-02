@@ -1,0 +1,12 @@
+---
+import ModelDetailPage from "../../../components/pages/ModelDetailPage.astro";
+import { loadReports } from "../../../lib/reports";
+
+export function getStaticPaths() {
+  return loadReports().map((report) => ({ params: { model: report.slug }, props: { report } }));
+}
+
+const { report } = Astro.props;
+---
+
+<ModelDetailPage lang="zh" report={report} />

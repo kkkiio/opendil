@@ -144,8 +144,8 @@ async function runPiSession(
 
   const sandbox = layout.projectRepo ? await startRepoSandbox(layout.projectRepo) : null;
   try {
-    const workspace = sandbox?.workDir ?? layout.cwd ?? join(root, "workspace");
-    if (!sandbox && !layout.cwd) await mkdir(workspace, { recursive: true });
+    const workspace = sandbox?.workDir ?? layout.cwd ?? "/workspaces/";
+    if (!sandbox && layout.cwd) await mkdir(workspace, { recursive: true });
 
     const extensionFactories: InlineExtension[] = [
       ...(sandbox ? [sandbox.extension] : []),
@@ -155,6 +155,7 @@ async function runPiSession(
         factory: (pi) => {
           pi.on("before_agent_start", async (event) => {
             event.systemPromptOptions.sections.dil = layout.dilPrompt;
+            event.systemPromptOptions.sections.docs = " ";
           });
         },
       },
@@ -181,7 +182,7 @@ async function runPiSession(
       sessionManager,
       model,
       thinkingLevel: layout.thinkingLevel,
-      ...(layout.tools.length > 0 ? { tools: [...layout.tools] } : { noTools: "all" as const }),
+      ...(sandbox && layout.tools.length > 0 ? { tools: [...layout.tools] } : { noTools: "all" as const }),
     });
 
     try {
