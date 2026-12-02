@@ -12,7 +12,7 @@
 
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, isAbsolute, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DIL_CASES, DIL_SYSTEM_PROMPT } from "./cases.ts";
 import { DilEvalScorer } from "./rendered/render-scoring.ts";
@@ -64,7 +64,7 @@ function scorerVersion(): string {
 }
 
 function relativeTrajectory(result: CaseResult): CaseResult {
-  if (!result.trajectoryFile) return result;
+  if (!result.trajectoryFile || !isAbsolute(result.trajectoryFile)) return result;
   const rel = relative(REPO_ROOT, result.trajectoryFile);
   if (rel.startsWith("..")) return result;
   return { ...result, trajectoryFile: rel };

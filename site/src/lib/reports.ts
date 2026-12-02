@@ -51,7 +51,7 @@ export function loadReports(): readonly Report[] {
             file,
             slug: file.replace(/\.json$/, ""),
             model: raw.model ?? "unknown",
-            capturedAt: raw.capturedAt ?? "",
+            capturedAt: raw.generatedAt ?? raw.capturedAt ?? "",
             score: summary.score ?? 0,
             passed: summary.passed ?? 0,
             total: summary.total ?? 0,
