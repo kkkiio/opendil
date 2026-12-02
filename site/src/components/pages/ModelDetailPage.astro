@@ -36,14 +36,6 @@ function tone(score: number): string {
         <span class="text-sm font-normal text-sol-muted">
           {c.passed}/{c.total}
           {c.unscored > 0 ? ` (+${c.unscored} ${ui.benchmarkUnscored})` : ""} · {c.category}
-          {c.trajectoryFile ? (
-            <>
-              {" · "}
-              <a class="underline decoration-sol-muted/50" href={`https://github.com/kkkiio/opendil/blob/main/${c.trajectoryFile}`}>
-                {ui.benchmarkTrajectory}
-              </a>
-            </>
-          ) : null}
         </span>
       </h2>
       <div class="mt-3">
