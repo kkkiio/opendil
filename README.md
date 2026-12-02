@@ -2,7 +2,9 @@
 
 [![Coverage Status](https://coveralls.io/repos/github/kkkiio/opendil/badge.svg?branch=main)](https://coveralls.io/github/kkkiio/opendil?branch=main)
 
-Open-source reference implementation, formal specification, and public corpus for **DIL (Dynamic Interface Language)** — a streaming-first **Markdown dialect** for agent-generated visual explanations and interactive UI: prose stays Markdown, raw HTML stays literal text (it never executes), and JSX-like component tags plus template directives carry the UI.
+Open-source reference implementation, formal specification, and public corpus for **DIL (Dynamic Interface Language)** — a streaming-first **Markdown dialect** for agent-generated visual explanations and interactive UI: prose stays Markdown, while JSX-like component tags and template directives carry the UI.
+
+[Live examples and benchmark results](https://kkkiio.github.io/opendil/)
 
 ## Packages
 
@@ -91,16 +93,14 @@ const next = session.compile("Preparing the inventory…\n\n<text>Cable ready.</
 
 ### 3. Bake DIL into a Static Site (trusted sources)
 
-For DIL you wrote yourself — a blog, docs, examples — run it in the host context with
-`DirectRuntime`: no iframe, no boot latency, and a static build resolves the program
-during rendering, baking the finished HTML into the page:
+For DIL you author and trust, use `execution="direct"`; it skips the sandbox iframe and lets
+static-site generation resolve the program at build time:
 
 ```tsx
-import { DilRenderer } from "@kkkiio/dil-react";
-
-// Resolves at build time (SSG) and again in the browser on hydration.
 <DilRenderer source={dilExample} execution="direct" />
 ```
 
-Persist a card's state across reloads: store the snapshots reported by
-`onViewStateChange` and pass them back as `viewState` on the next render.
+The [live site](https://kkkiio.github.io/opendil/) is a complete example: it is built with
+Astro from [`site/`](./site), and [`DilCard.tsx`](./site/src/components/DilCard.tsx) uses this mode.
+Persist interactive state across reloads by storing `onViewStateChange` snapshots and passing
+them back as `viewState`.
