@@ -104,3 +104,29 @@ Missing condition
 {#if}
 ---
 (document)
+
+==================
+Quoted lines and link-shaped text protect their contents
+==================
+> **hi** $x$ {n} <box/>
+[value {n}](hello world){n}
+---
+(document
+  (quote)
+  (block_prose)
+  (link)
+  (interpolation (expression)))
+
+==================
+Comments are source nodes, including outside SVG
+==================
+<!-- note --><box>a<!-- {x} -->b</box>
+---
+(document
+  (comment)
+  (element
+    (open_tag)
+    (inline_prose)
+    (comment)
+    (inline_prose)
+    (close_tag)))

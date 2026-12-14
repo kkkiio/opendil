@@ -17,18 +17,34 @@ must also be valid in the indicated context. Parsing never executes it.
 
 ## Prose tiers
 
-At document level, prose follows GitHub Flavored Markdown with indented
-code blocks disabled. Inside an element, blank lines split paragraphs and
+DIL uses a Markdown dialect. Document prose follows GitHub Flavored Markdown
+with exceptions for layout indentation, raw HTML and DIL syntax. Indentation
+does not start a code block. HTML markup outside the DIL vocabulary displays
+as text. HTML comments disappear from prose, including SVG labels. Use a code
+span, a fenced example or a raw text element to show a comment literally.
+Inside an element, blank lines split paragraphs and
 only inline formatting applies. For example, `# Cost` starts a heading at
 document level and stays literal inside `<box>`. Control flow preserves the
 surrounding tier. Whitespace around interpolations and inline elements is
 significant.
 
+A line beginning with `>` after optional spaces or tabs is quoted Markdown.
+Use the marker on every quoted line. Markdown emphasis and links still work.
+DIL tags, control flow, interpolation and math delimiters on that line stay
+literal. For example, `> **Price** {amount}` displays **Price** followed by
+`{amount}`.
+
+An inline link protects its label and destination from DIL evaluation. This
+also applies to a single-line `[label](target)` with spaces in the target,
+even when Markdown displays it as plain text. For example, changing
+`[value {n}](hello)` to `[value {n}](hello world)` never evaluates `n`.
+Use `<Link url={url}>{label}</Link>` for dynamic values.
+
 Use backslash escapes for literal braces and angle brackets. Code spans,
 fenced examples, math and link destinations can contain DIL delimiters.
 A code fence uses at least three backticks or tildes and closes on a line
 with at least as many of the same marker. Display math uses `$$…$$` or
-`\\[…\\]`. Inline math uses `$…$` or `\\(…\\)`. Use the parenthesized
+`\[…\]`. Inline math uses `$…$` or `\(…\)`. Use the parenthesized
 form for ambiguous numeric or currency-like formulas.
 
 ## Elements and JavaScript

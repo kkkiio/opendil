@@ -544,3 +544,37 @@ test("a Markdown column alignment reaches the cell, and the projection keeps its
     "the projection keeps the column count with a uniform delimiter row",
   );
 });
+
+test("comments disappear from prose while code examples keep them", () => {
+  const nodes = tree(
+    "one<!-- {x} -->two\n\n<box>a<!-- <row/> -->b</box>\n\n> <!-- start -->c<!-- hidden -->d\n\n`<!-- example -->`",
+  );
+  assert.deepEqual(findAll(nodes, "markdown-literal"), []);
+  assert.equal(textOf(elements(nodes, "text")[0].children), "onetwo");
+  assert.equal(textOf(only(nodes, "box").children), "ab");
+  assert.equal(textOf(only(only(nodes, "blockquote").children, "text").children), "cd");
+  assert.equal(textOf(findAll(nodes, "code")[0].children), "<!-- example -->");
+});
+
+test("quoted examples keep Markdown emphasis and display DIL and formulas literally", () => {
+  const nodes = tree("> **Example** $x$ {n} <box/> {#if ok}hello{/if}\n\n{outside}");
+  const quote = only(nodes, "blockquote");
+  assert.equal(textOf(findAll([quote], "bold")[0].children), "Example");
+  assert.equal(textOf(only(quote.children, "text").children), " $x$ {n}  {#if ok}hello{/if}");
+  assert.equal(textOf(findAll([quote], "markdown-literal")[0].children), "<box/>");
+  assert.deepEqual(
+    elements(nodes, "text")[0].children.map((n) => n.type === "expr" && n.code),
+    ["outside"],
+  );
+});
+
+test("a space in a link target cannot activate a DIL expression in the label", () => {
+  const nodes = tree("[value {n}](hello world) [value {n}](hello) {n}");
+  const children = only(nodes, "text").children;
+  assert.equal(textOf(children), "[value {n}](hello world)  ");
+  assert.equal(textOf(only(children, "Link").children), "value {n}");
+  assert.deepEqual(
+    children.filter((n) => n.type === "expr").map((n) => n.code),
+    ["n"],
+  );
+});

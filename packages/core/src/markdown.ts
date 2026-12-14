@@ -580,8 +580,9 @@ export function markdownAtom(node: RootContent, source: string, pos: number, end
     case "footnoteReference":
     case "linkReference":
     case "imageReference":
-    case "html":
       return markdownLiteral(source, pos, end);
+    case "html":
+      return node.value.startsWith("<!--") ? null : markdownLiteral(source, pos, end);
     default:
       return null;
   }
