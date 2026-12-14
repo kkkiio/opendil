@@ -148,6 +148,14 @@ static unsigned run(Lexer *l, int c) {
   return n;
 }
 
+static bool inline_code(Lexer *l, unsigned size) {
+  l->result_symbol = INLINE_CODE;
+  while (!l->eof(l)) {
+    if (next(l) == '`' && 1 + run(l, '`') == size) return true;
+  }
+  return false;
+}
+
 static bool markdown(Lexer *l) {
   bool start = l->get_column(l) == 0;
   unsigned indent = 0;
@@ -169,8 +177,10 @@ static bool markdown(Lexer *l) {
       bool info = true;
       l->result_symbol = FENCE;
       while (!l->eof(l)) {
-        while (!l->eof(l) && !take(l, '\n'))
-          if (next(l) == '`' && c == '`' && info) return false;
+        while (!l->eof(l) && !take(l, '\n')) {
+          if (info && c == '`' && l->lookahead == '`') return !indent && inline_code(l, size);
+          next(l);
+        }
         info = false;
         unsigned padding = 0;
         while (take(l, ' ') || take(l, '\t')) padding++;
@@ -180,10 +190,7 @@ static bool markdown(Lexer *l) {
         }
       }
     } else if (c == '`' && !indent) {
-      l->result_symbol = INLINE_CODE;
-      while (!l->eof(l)) {
-        if (next(l) == c && 1 + run(l, c) == size) return true;
-      }
+      return inline_code(l, size);
     }
   } else if (c == '$' || c == '\\') {
     bool display = start && take(l, c == '$' ? '$' : '[');

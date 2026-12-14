@@ -40,14 +40,27 @@ function tree(source) {
   return path[0].children;
 }
 
+function stringValue(quoted) {
+  const escapes = { n: "\n", r: "\r", t: "\t", b: "\b", f: "\f", v: "\v", 0: "\0", "\n": "" };
+  return quoted
+    .slice(1, -1)
+    .replace(
+      /\\(?:u\{([\da-fA-F]{1,6})\}|u([\da-fA-F]{4})|x([\da-fA-F]{2})|([\s\S]))/g,
+      (raw, braced, unicode, hex, single) => {
+        if (single !== undefined) return escapes[single] ?? single;
+        const code = Number.parseInt(braced ?? unicode ?? hex, 16);
+        return code > 0x10ffff ? raw : String.fromCodePoint(code);
+      },
+    );
+}
+
 function attributes(nodes) {
   return nodes
     .filter((n) => n.type === "attribute")
     .map(({ children: [name, value] }) => {
       const key = name.text.trim();
       if (!value) return [key, "boolean", true, name.end - key.length];
-      if (value.type === "string")
-        return [key, "string", value.text.slice(1, -1).replace(/\\(["'\\])/g, "$1"), value.pos];
+      if (value.type === "string") return [key, "string", stringValue(value.text), value.pos];
       return [key, "expr", value.children[0].text.trim(), value.pos];
     });
 }
@@ -174,3 +187,9 @@ test("literal regions and source offsets", () =>
   compare(
     "🍇 $20$ [{x}](https://e.org) <https://example.org> <code>&lt;{x}</code><CodeBlock><box/></CodeBlock><code-block>{y}</code-block> `{x}` $a_{b}$ \\{z} {x /* } */ + /[}]/.test(s)}",
   ));
+
+test("a backtick in the info string makes the opening run inline", () =>
+  compare("```{#if x}``` {n}\n````<box> ` {x}````"));
+
+test("quoted attribute escapes", () =>
+  compare(String.raw`<text title="a\u00e9\n\t\x41\u{1f347}\u{ffffff}" value='can\'t\\\r\b\f\v\0'>Usage</text>`));

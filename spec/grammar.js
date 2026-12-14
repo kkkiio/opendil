@@ -98,7 +98,7 @@ module.exports = grammar({
     element: ($) => choice(...tags.map((name) => element($, name))),
     attribute: ($) => seq($.attribute_name, optional(seq(/\s*=\s*/, choice($.string, $.interpolation)))),
     attribute_name: (_$) => /\s+[A-Za-z_$][A-Za-z0-9_$:-]*/,
-    string: (_$) => choice(/"([^"\\]|\\.)*"/, /'([^'\\]|\\.)*'/),
+    string: (_$) => choice(/"([^"\\]|\\[\s\S])*"/, /'([^'\\]|\\[\s\S])*'/),
     interpolation: ($) => seq("{", $.expression, "}"),
     body_directive: ($) => seq(/\{@body\s+/, $.statements, "}"),
     if_block: ($) => conditional($, $._node),
