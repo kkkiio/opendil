@@ -26,7 +26,7 @@
  *   earlier paragraphs  only the tail is active; a finished paragraph keeps its bytes
  *
  * The repair is a *text* transform, applied in `markdown.ts` right before the prose is
- * lexed, so both prose tiers (`dil.ebnf` §1/§7) share exactly one implementation.
+ * lexed, so both prose tiers share exactly one implementation.
  */
 
 import { readInlineCodeSpan, readInlineMathSpan } from "./scanner.ts";
@@ -75,7 +75,7 @@ interface Tail {
   readonly trailing: string;
 }
 
-/** Blank lines end a paragraph, both tiers (`dil.ebnf` §7.2). */
+/** Blank lines end a paragraph, both tiers. */
 const BLANK_LINE = /\n[ \t]*\n/g;
 
 function splitTail(text: string): Tail {

@@ -1,5 +1,5 @@
 /**
- * InlineRun — the inline Markdown subset, per `dil.ebnf` §7.3.
+ * InlineRun — the inline Markdown subset.
  *
  * Used inside DIL elements (`ElementChild` → `InlineProse`), where the grammar
  * deliberately has **no** block Markdown: no headings, no lists, no tables, no quotes,

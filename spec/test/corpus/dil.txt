@@ -1,0 +1,106 @@
+==================
+Two prose tiers and attribute values
+==================
+# Title
+<box border title="X" padding={3}># Text {n}</box>
+---
+(document
+  (block_prose)
+  (block_prose)
+  (element
+    (open_tag)
+    (attribute (attribute_name))
+    (attribute (attribute_name) (string))
+    (attribute (attribute_name) (interpolation (expression)))
+    (inline_prose)
+    (interpolation (expression))
+    (close_tag)))
+
+==================
+Branches and nested destructuring
+==================
+{@body const xs = [{v: 3}]}{#each xs as {v}, i}{#if v}{v}{:else if i}<icon/>{:else}empty{/if}{/each}
+---
+(document
+  (body_directive (statements))
+  (each_block
+    (list_expression)
+    (binding)
+    (identifier)
+    (if_block
+      (expression)
+      (interpolation (expression))
+      (expression)
+      (element (open_tag))
+      (otherwise)
+      (block_prose))))
+
+==================
+Literal text ends only at its own closing tag
+==================
+<CodeBlock></code>{#if x}<box/></CodeBlock><code></code>
+---
+(document
+  (element (open_tag) (raw_text) (close_tag))
+  (element (open_tag) (close_tag)))
+
+==================
+JavaScript lexical islands
+==================
+<box onClick={() => f(`a${`b${{x: 1}.x}`}`)}>{x / 2 + /[}]/.test(s) /* } */}</box>
+---
+(document
+  (element
+    (open_tag)
+    (attribute (attribute_name) (interpolation (expression)))
+    (interpolation (expression))
+    (close_tag)))
+
+==================
+Markdown literals
+==================
+> {x}
+``{#if x}``$a_{b}$
+~~~dil
+<box>{n}</box>
+~~~
+---
+(document
+  (quote)
+  (block_prose)
+  (inline_code)
+  (inline_math)
+  (block_prose)
+  (fence))
+
+==================
+Mismatched element
+:error
+==================
+<box></row>
+---
+(document)
+
+==================
+Mismatched block
+:error
+==================
+{#if x}{/each}
+---
+(document)
+
+==================
+Unknown directive
+:error
+==================
+{@unknown data}
+---
+(document)
+
+==================
+Missing condition
+:error
+==================
+{#if}
+---
+(document)

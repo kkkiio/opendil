@@ -1,8 +1,7 @@
 /**
  * Markdown lowering — the injection layer between DIL structure and prose.
  *
- * `dil.ebnf` §1 and §7 split prose into two tiers, and this module follows that split
- * exactly:
+ * DIL prose has two tiers:
  *
  *   document level  `BlockProse`  full GFM block Markdown (headings, lists, tables,
  *                                 quotes, rules) — `unified` + `remark-parse` + `remark-gfm`,
@@ -38,7 +37,7 @@ import { isInlineTag } from "./vocabulary.ts";
 
 const HEADING_SIZE: Record<number, string> = { 1: "xl", 2: "lg", 3: "md", 4: "md", 5: "md", 6: "md" };
 
-/** Which grammar tier the prose being lowered belongs to (`dil.ebnf` §1). */
+/** Which grammar tier the prose being lowered belongs to. */
 export type ProseTier = "document" | "element";
 
 export interface LowerOptions {

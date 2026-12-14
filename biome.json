@@ -29,6 +29,7 @@
       "!benchmarks/.cache",
       "!benchmarks/trajectories",
       "!benchmarks/reports",
+      "spec/*.{js,mjs,json}",
       "playwright.config.ts"
     ]
   },

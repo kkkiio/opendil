@@ -4,7 +4,7 @@ Pure TypeScript parser and AST lowering pipeline for OpenAI **DIL** (Dynamic Int
 Language) mixed with Markdown. It turns a model response into a **render tree** the
 browser can render. The parser is unit-tested in Node against captured ChatGPT DIL samples.
 
-Formal grammar: [`dil.ebnf`](./dil.ebnf).
+Formal grammar: [Tree-sitter DIL](../../../spec/).
 
 ## Pipeline
 
@@ -39,7 +39,7 @@ definition.
 | **container** | a DIL element with its own layout box — the structure layer | it renders as a `div` (`primitives/typography.tsx` → `Text`, `Caption`, `Box`, …) |
 | **inline atom** | a node that can sit in the middle of a sentence: `{expr}` or a tag `vocabulary.ts` marks `kind: "inline"` | `INLINE_TAGS`, derived from `vocabulary.ts` |
 | **run** | consecutive siblings that lower to one Markdown string: text plus inline atoms | `lowerDocumentProse` and `lowerInlineProse` build runs; a container ends one |
-| **tier** | which prose grammar a fragment obeys: `document` (`BlockProse`, full GFM) or `element` (`InlineProse`, inline subset only) | `dil.ebnf` §1 and §7 |
+| **tier** | which prose grammar a fragment obeys: `document` (`BlockProse`, full GFM) or `element` (`InlineProse`, inline subset only) | [Prose tiers](../../../spec/#prose-tiers) |
 
 `container` vs `inline atom` **is** the block/inline distinction. "Block" is not a term
 this module defines — it collides with three unrelated things, so say the specific one:
@@ -69,7 +69,7 @@ reach the Markdown lexer, and a Markdown construct can never swallow DIL syntax.
 pins that contract by walking the raw AST and rejecting DIL-looking prose spans; the
 real-sample run shows zero leaks over 76 ChatGPT DIL documents.
 
-### Two prose tiers (`dil.ebnf` §1, §7)
+### Two prose tiers
 
 The same characters mean different things at the document level and inside an element:
 
@@ -101,7 +101,7 @@ A Markdown list written inside a `<box>` stays literal text.
 | --- | --- |
 | `types.ts` | `DilNode` union, attributes, diagnostics, `DilDocument` |
 | `scanner.ts` | Balanced `{}`/`()` scanning that skips strings, templates, regex and comments; top-level splits; inline code/math spans (shared with the parser) |
-| `parser.ts` | Recursive descent over `dil.ebnf`: elements, attributes, `{#if}`/`{#each}`, `{@body}`, `{expr}`, fenced blocks, raw text elements |
+| `parser.ts` | Recursive descent over the DIL grammar: elements, attributes, `{#if}`/`{#each}`, `{@body}`, `{expr}`, fenced blocks, raw text elements |
 | `markdown.ts` | Prose injection layers: `BlockProse` (GFM via `unified`/`remark`) and `InlineProse` (blank-line runs) → DIL elements |
 | `stream-repair.ts` | Streaming tail repair: closes an unclosed `**`/`*`/`~~`/`` ` `` and drops a half-received link target before the prose is lexed |
 | `markdown-syntax.ts` | Shared Markdown processors and syntax spans that are opaque to the DIL scanner |
@@ -224,7 +224,7 @@ asserts on the clean ratio rather than zero.
 
 ## Non-goals (deliberate)
 
-- **No ```` ```genui ```` unwrapping.** Per `dil.ebnf`, a fenced block is raw text. If a
+- **No ```` ```genui ```` unwrapping.** A fenced block is raw text. If a
   surface decides to accept a fenced DIL wrapper, it must strip the fence lines before
   calling `parseDocument`.
 - **No React or DOM.** `src/components/dil` maps this AST onto the design system.

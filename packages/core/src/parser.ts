@@ -11,7 +11,7 @@
  *
  * Malformed input is the *normal* case: the source arrives a few dozen bytes at a time
  * while streaming, so almost every intermediate state is invalid. Following the
- * recovery rules in `dil.ebnf`, every failure becomes a diagnostic and parsing
+ * streaming recovery rules in `spec/README.md`, every failure becomes a diagnostic and parsing
  * continues with a best-effort AST — this module never throws.
  */
 

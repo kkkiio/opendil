@@ -1,10 +1,8 @@
 /**
  * Unified DIL + Markdown AST.
  *
- * The shapes mirror `dil.ebnf` one-to-one so the recursive-descent parser in
- * `parser.ts` stays a direct transcription of the grammar. Every node carries the
- * UTF-16 offset of its first character in the normalized source, because the parser
- * never throws: it reports a diagnostic instead, and the UI needs to point at it.
+ * Every node carries the UTF-16 offset of its first character in the normalized
+ * source so the UI can locate diagnostics.
  */
 
 export type DilAttributeKind = "boolean" | "string" | "expr" | "raw";
