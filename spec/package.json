@@ -1,0 +1,12 @@
+{
+  "name": "tree-sitter-dil",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "generate": "tree-sitter generate",
+    "test": "pnpm generate && tree-sitter test && node --test conformance.test.mjs"
+  },
+  "devDependencies": {
+    "tree-sitter-cli": "0.27.0"
+  }
+}

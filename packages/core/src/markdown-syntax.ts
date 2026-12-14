@@ -8,9 +8,9 @@ const markdown = unified().use(remarkParse).use(cjk.remarkPluginsBefore).use(rem
 
 // DIL owns indentation. During streaming, a lone list marker on the next line should
 // not temporarily turn the previous paragraph into a Setext heading.
-const documentMarkdown = markdown().data("micromarkExtensions", [{ disable: { null: ["codeIndented"] } }]);
+const documentMarkdown = markdown().data("micromarkExtensions", [{ disable: { null: ["codeIndented", "htmlFlow"] } }]);
 const streamingMarkdown = markdown().data("micromarkExtensions", [
-  { disable: { null: ["codeIndented", "setextUnderline"] } },
+  { disable: { null: ["codeIndented", "htmlFlow", "setextUnderline"] } },
 ]);
 const inlineMarkdown = markdown().data("micromarkExtensions", [
   {

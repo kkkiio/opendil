@@ -1,0 +1,11 @@
+{
+  "grammars": [
+    {
+      "name": "dil",
+      "scope": "source.dil",
+      "path": ".",
+      "file-types": ["dil", "dil.md"]
+    }
+  ],
+  "metadata": { "version": "0.1.0", "license": "MIT" }
+}

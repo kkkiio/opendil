@@ -178,6 +178,12 @@ importers:
         specifier: ^4.3.1
         version: 4.3.5
 
+  spec:
+    devDependencies:
+      tree-sitter-cli:
+        specifier: 0.27.0
+        version: 0.27.0
+
 packages:
 
   '@anthropic-ai/sdk@0.129.0':
@@ -2630,6 +2636,11 @@ packages:
 
   tinyps@0.5.2:
     resolution: {integrity: sha512-sYhvdbpuo2rGE7u/jPUMiZz4H2LCaOodUtRD9ot4DLNFQbr884g9zozoJnxLI+1r4hXqWkmdHUl8Yig2Rllxxw==}
+
+  tree-sitter-cli@0.27.0:
+    resolution: {integrity: sha512-E42kR0og1mFlZBxPj7K4fBXCTjxPTGe19U9RXGWNq0FQKzXOxIp8bhCYFMKhddiVZUsJwW35MYGU9Q1oVYtpbA==}
+    engines: {node: '>=12.0.0'}
+    hasBin: true
 
   trim-lines@3.0.1:
     resolution: {integrity: sha512-kRj8B+YHZCc9kQYdWfJB2/oUl9rA99qbowYYBtr4ui4mZyAQ2JpvVBd/6U2YloATfqBhBTSMhTpgBHtU0Mf3Rg==}
@@ -5575,6 +5586,8 @@ snapshots:
       picomatch: 4.0.7
 
   tinyps@0.5.2: {}
+
+  tree-sitter-cli@0.27.0: {}
 
   trim-lines@3.0.1: {}
 

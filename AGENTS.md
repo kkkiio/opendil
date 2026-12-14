@@ -17,7 +17,7 @@ opendil/
 │   └── react/                     # @kkkiio/dil-react — Chromium tests in e2e/, DilRenderer (execution
 │                                  #   "sandbox" | "direct"), tokens, svg-map, KaTeX,
 │                                  #   host overrides via DilComponents.
-├── spec/                          # formal specification: dil.ebnf
+├── spec/                          # Tree-sitter DIL grammar and conformance suite
 ├── examples/                      # curated .dil.md corpus, organized by pattern
 └── benchmarks/                    # @kkkiio/dil-benchmarks — npm-private ("private": true),
                                    #   never ships answer keys
@@ -25,7 +25,7 @@ opendil/
 
 ## Domain Language
 
-- **DIL** — Dynamic Interface Language: a Markdown dialect — prose stays Markdown, raw HTML renders as literal text, plus JSX-like tags, `{#if}/{#each}` control flow, and `{@body}` JS statements.
+- **DIL** — Dynamic Interface Language: a Markdown dialect — prose stays Markdown, HTML comments are ignored and raw HTML tags render as literal text, plus JSX-like tags, `{#if}/{#each}` control flow, and `{@body}` JS statements.
 - **program** — the output of `compileDil`: JavaScript plus a constant table. Every document compiles to one, static and dynamic alike.
 - **fallback** — the degraded Markdown projection rendered while a program cannot run (streaming tail, syntax errors, sandbox boot).
 - **resolved tree** — the pure-data node tree (`ResolvedNode`) an engine hands the renderer; identical across execution modes.

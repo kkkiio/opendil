@@ -191,3 +191,15 @@ test("a complete document still lowers verbatim", () => {
   assert.equal(findAll(nodes, "code").length, 1);
   assert.equal(findAll(nodes, "Link").length, 1);
 });
+
+test("a comment before unfinished emphasis keeps the streamed text bold", () => {
+  for (const prefix of ["", "<box>"]) {
+    const source = `${prefix}a<!-- hidden -->**bold`;
+    const nodes = tree(source);
+    assert.equal(plainText(nodes), "abold");
+    const [bold] = findAll(nodes, "bold");
+    assert.equal(plainText(bold.children), "bold");
+    assert.equal(bold.pos, source.indexOf("**"));
+    assert.equal(plainText(parseDocument(source, { isStreaming: false }).tree), "a**bold");
+  }
+});

@@ -2,7 +2,7 @@
 
 Curated, verified `.dil.md` examples covering common visual explanation and interactive UI patterns in **DIL (Dynamic Interface Language)**.
 
-Every example uses the standard `.dil.md` extension (Markdown + DIL mixed) and is valid under [`spec/dil.ebnf`](../spec/dil.ebnf).
+Every example uses the standard `.dil.md` extension (Markdown + DIL mixed) and is valid under [the DIL grammar](../spec/).
 
 ## Catalog
 

@@ -11,7 +11,7 @@
  *
  * Malformed input is the *normal* case: the source arrives a few dozen bytes at a time
  * while streaming, so almost every intermediate state is invalid. Following the
- * recovery rules in `dil.ebnf`, every failure becomes a diagnostic and parsing
+ * streaming recovery rules in `spec/README.md`, every failure becomes a diagnostic and parsing
  * continues with a best-effort AST — this module never throws.
  */
 
@@ -44,6 +44,8 @@ const SIMPLE_CLOSE = /\{\/([A-Za-z_$][\w$]*)\s*\}/y;
 const SIMPLE_ELSE = /\{:else\s*\}/y;
 const ELSE_IF = /\{:else\s+if\s/y;
 const BLOCK_KEYWORDS: ReadonlySet<string> = new Set(["if", "each"]);
+const LINK_SHAPE = /\[(?:\\.|[^[\]\\\n])*\]\((?:[^()\\\n]|\\.|\([^()\n]*\))*\)/y;
+const QUOTE_LINE = /[ \t]*>[^\n]*/y;
 const EXPLICIT_REFERENCE = /!?\[(?:\\.|[^[\]\\\n])+\]\[(?:\\.|[^[\]\\\n])*\]/y;
 
 type Stop =
@@ -56,7 +58,6 @@ type Stop =
 interface ParseContext {
   readonly src: string;
   i: number;
-  openingTagEnd: number;
   readonly diag: Diagnostics;
   readonly tagStack: string[];
   readonly markdown: ReadonlyMap<number, MarkdownSpan>;
@@ -108,7 +109,7 @@ export function normalizeSource(source: string): string {
 export function parse(source: string): DilParseResult {
   const src = normalizeSource(source);
   const diag = new Diagnostics(src);
-  const ctx: ParseContext = { src, i: 0, openingTagEnd: 0, diag, tagStack: [], markdown: markdownSpans(src) };
+  const ctx: ParseContext = { src, i: 0, diag, tagStack: [], markdown: markdownSpans(src) };
   const { nodes } = parseNodes(ctx, null, false);
   return { nodes, diagnostics: diag.items, diagnosticSummary: diag.summary() };
 }
@@ -127,20 +128,23 @@ function parseNodes(ctx: ParseContext, closeTag: string | null, inBlock: boolean
     if (textStart < 0) return;
     // Entities are left as written: the Markdown lexer decodes prose, and raw
     // elements decode in `readRawText`. Decoding here would decode twice.
-    if (end > textStart) pushText(nodes, src.slice(textStart, end), textStart);
+    if (end > textStart) nodes.push({ type: "text", value: src.slice(textStart, end), pos: textStart });
     textStart = -1;
   };
 
   while (ctx.i < src.length) {
     const c = src[ctx.i];
     const next = src[ctx.i + 1];
-    if (
-      c === "<" &&
-      next === "!" &&
-      src.startsWith("<!--", ctx.i) &&
-      ctx.tagStack.includes("svg") &&
-      !isEscaped(src, ctx.i)
-    ) {
+    const lineStart = ctx.i === 0 || src[ctx.i - 1] === "\n";
+    if (lineStart) {
+      const quote = matchAt(QUOTE_LINE, src, ctx.i);
+      if (quote) {
+        if (textStart < 0) textStart = ctx.i;
+        ctx.i += quote.length;
+        continue;
+      }
+    }
+    if (c === "<" && src.startsWith("<!--", ctx.i) && !isEscaped(src, ctx.i)) {
       flush(ctx.i);
       const end = src.indexOf("-->", ctx.i + 4);
       ctx.i = end < 0 ? src.length : end + 3;
@@ -163,13 +167,8 @@ function parseNodes(ctx: ParseContext, closeTag: string | null, inBlock: boolean
       continue;
     }
 
-    // A blockquote line is prose: a fence inside it (`> ~~~js`) has its prefix between the
-    // line start and the marker, so DIL scanning must not read its braces as expressions.
-    const lineStart = ctx.i === 0 || src[ctx.i - 1] === "\n";
-    const quoted = (lineStart || c === "<" || c === "{") && isQuoteLine(src, ctx.i, ctx.openingTagEnd);
-
     // 1. FencedBlock — only ever at a line start, so inline backticks stay prose.
-    if (!quoted && lineStart) {
+    if (lineStart) {
       const fence = readFenceOpen(src, ctx.i);
       // An indented fence at document level belongs to a Markdown container (a list
       // item's example), so it is prose that the Markdown lexer must see: taking it as a
@@ -196,6 +195,12 @@ function parseNodes(ctx: ParseContext, closeTag: string | null, inBlock: boolean
     // A reference without a matching definition is plain text to remark. Keep its label
     // literal too, including any formatting markers or braces it contains.
     if ((c === "[" || (c === "!" && next === "[")) && !isEscaped(src, ctx.i)) {
+      const link = c === "[" && matchAt(LINK_SHAPE, src, ctx.i);
+      if (link) {
+        if (textStart < 0) textStart = ctx.i;
+        ctx.i += link.length;
+        continue;
+      }
       const value = matchAt(EXPLICIT_REFERENCE, src, ctx.i);
       if (value) {
         flush(ctx.i);
@@ -219,7 +224,7 @@ function parseNodes(ctx: ParseContext, closeTag: string | null, inBlock: boolean
     }
 
     // 4. Closing element tag.
-    if (!quoted && c === "<" && next === "/" && !isEscaped(src, ctx.i)) {
+    if (c === "<" && next === "/" && !isEscaped(src, ctx.i)) {
       const closing = readClosingTag(src, ctx.i);
       if (closing) {
         flush(ctx.i);
@@ -246,7 +251,7 @@ function parseNodes(ctx: ParseContext, closeTag: string | null, inBlock: boolean
     }
 
     // 5. Block terminators: `{:else}`, `{:else if x}`, `{/if}`, `{/each}`.
-    if (!quoted && c === "{" && (next === ":" || next === "/") && !isEscaped(src, ctx.i)) {
+    if (c === "{" && (next === ":" || next === "/") && !isEscaped(src, ctx.i)) {
       const terminator = readTerminator(ctx);
       if (terminator) {
         flush(ctx.i);
@@ -262,7 +267,7 @@ function parseNodes(ctx: ParseContext, closeTag: string | null, inBlock: boolean
     }
 
     // 6. `{@body …}` declarations.
-    if (!quoted && c === "{" && next === "@" && !isEscaped(src, ctx.i)) {
+    if (c === "{" && next === "@" && !isEscaped(src, ctx.i)) {
       flush(ctx.i);
       const statement = readAppDirective(ctx);
       if (statement) nodes.push(statement);
@@ -270,7 +275,7 @@ function parseNodes(ctx: ParseContext, closeTag: string | null, inBlock: boolean
     }
 
     // 7. Control flow blocks.
-    if (!quoted && c === "{" && next === "#" && !isEscaped(src, ctx.i)) {
+    if (c === "{" && next === "#" && !isEscaped(src, ctx.i)) {
       flush(ctx.i);
       const block = readBlock(ctx, closeTag);
       if (block.node) nodes.push(block.node);
@@ -279,10 +284,10 @@ function parseNodes(ctx: ParseContext, closeTag: string | null, inBlock: boolean
     }
 
     // 8. DIL elements. A `<` that cannot start a tag (`a < b`, `<https://…>`) is prose.
-    const tag = !quoted && c === "<" && !isEscaped(src, ctx.i) ? tagAt(src, ctx.i) : null;
+    const tag = c === "<" && !isEscaped(src, ctx.i) ? tagAt(src, ctx.i) : null;
     // A vocabulary-unknown tag that still carries DIL markers (an expression attribute) is
     // an unimplemented component, not prose HTML — say so, then keep the prose behavior.
-    if (!tag && !quoted && c === "<" && !isEscaped(src, ctx.i)) diagnoseUnknownTag(ctx);
+    if (!tag && c === "<" && !isEscaped(src, ctx.i)) diagnoseUnknownTag(ctx);
     if (tag) {
       flush(ctx.i);
       const element = readElement(ctx, tag);
@@ -292,7 +297,7 @@ function parseNodes(ctx: ParseContext, closeTag: string | null, inBlock: boolean
     }
 
     // 9. `{expression}` interpolation. An escaped brace stays prose.
-    if (!quoted && c === "{" && !isEscaped(src, ctx.i)) {
+    if (c === "{" && !isEscaped(src, ctx.i)) {
       flush(ctx.i);
       const pos = ctx.i;
       const braced = readBalanced(src, pos);
@@ -309,16 +314,6 @@ function parseNodes(ctx: ParseContext, closeTag: string | null, inBlock: boolean
 
   flush(src.length);
   return { nodes, stop: { kind: "eof" } };
-}
-
-/** Keep whitespace between inline atoms. Markdown decides whether it separates paragraphs. */
-function pushText(nodes: DilNode[], value: string, pos: number): void {
-  const previous = nodes[nodes.length - 1];
-  if (previous && previous.type === "text") {
-    nodes[nodes.length - 1] = { ...previous, value: previous.value + value };
-    return;
-  }
-  nodes.push({ type: "text", value, pos });
 }
 
 /**
@@ -375,13 +370,6 @@ function documentLevelIndent(src: string, index: number): number {
     indent++;
   }
   return indent;
-}
-
-/** True when an unconsumed Markdown blockquote marker precedes `index` on its line. */
-function isQuoteLine(src: string, index: number, openingTagEnd: number): boolean {
-  let i = src.lastIndexOf("\n", index - 1) + 1;
-  while (i < index && (src[i] === " " || src[i] === "\t")) i++;
-  return i < index && i >= openingTagEnd && src[i] === ">";
 }
 
 function isEscaped(src: string, index: number): boolean {
@@ -580,7 +568,6 @@ function readElement(ctx: ParseContext, name: string): { node: DilElementNode | 
   }
 
   ctx.i = open.end;
-  ctx.openingTagEnd = open.end;
   if (open.selfClosing) {
     return { node: element(name, open.attrs, [], pos, open.end, true), stop: { kind: "done" } };
   }

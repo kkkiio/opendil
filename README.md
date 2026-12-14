@@ -2,7 +2,7 @@
 
 [![Coverage Status](https://coveralls.io/repos/github/kkkiio/opendil/badge.svg?branch=main)](https://coveralls.io/github/kkkiio/opendil?branch=main)
 
-Open-source reference implementation, formal specification, and public corpus for **DIL (Dynamic Interface Language)** — a streaming-first **Markdown dialect** for agent-generated visual explanations and interactive UI: prose stays Markdown, while JSX-like component tags and template directives carry the UI.
+Open-source reference implementation, [formal specification](./spec/), and public corpus for **DIL (Dynamic Interface Language)** — a streaming-first **Markdown dialect** for agent-generated visual explanations and interactive UI: prose stays Markdown, while JSX-like component tags and template directives carry the UI.
 
 [Live examples and benchmark results](https://kkkiio.github.io/opendil/)
 
