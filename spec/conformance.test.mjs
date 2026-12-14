@@ -65,9 +65,10 @@ function attributes(nodes) {
     });
 }
 
-function reference(nodes) {
+function reference(nodes, inSvg = false) {
   const result = [];
   for (const { type, pos, end, text, children } of nodes) {
+    if (inSvg && type === "comment") continue;
     switch (type) {
       case "element":
         result.push([
@@ -76,7 +77,10 @@ function reference(nodes) {
           end,
           children[0].text.slice(1),
           attributes(children),
-          reference(children.slice(1).filter((n) => n.type !== "attribute" && n.type !== "close_tag")),
+          reference(
+            children.slice(1).filter((n) => n.type !== "attribute" && n.type !== "close_tag"),
+            inSvg || children[0].text === "<svg",
+          ),
         ]);
         break;
       case "if_block": {
@@ -88,7 +92,7 @@ function reference(nodes) {
             branches.push([child.type === "otherwise" ? null : child.text.trim(), body]);
           } else body.push(child);
         }
-        result.push(["if", pos, branches.map(([cond, body]) => [cond, reference(body)])]);
+        result.push(["if", pos, branches.map(([cond, body]) => [cond, reference(body, inSvg)])]);
         break;
       }
       case "each_block": {
@@ -99,7 +103,7 @@ function reference(nodes) {
           children[0].text.trim(),
           children[1].text,
           index,
-          reference(children.slice(index ? 3 : 2)),
+          reference(children.slice(index ? 3 : 2), inSvg),
         ]);
         break;
       }
@@ -117,7 +121,6 @@ function reference(nodes) {
         result.push(["math", pos, end]);
         break;
       case "comment":
-        break;
       case "link":
       case "autolink":
       case "inline_code":
@@ -193,3 +196,8 @@ test("a backtick in the info string makes the opening run inline", () =>
 
 test("quoted attribute escapes", () =>
   compare(String.raw`<text title="a\u00e9\n\t\x41\u{1f347}\u{ffffff}" value='can\'t\\\r\b\f\v\0'>Usage</text>`));
+
+test("comments stay literal outside SVG and disappear throughout its descendants", () =>
+  compare(
+    "<!-- doc --><box>a<!-- note -->b</box><svg><g>{#if ok}{#each xs as x}a<!-- {x} -->b{/each}{/if}</g></svg><!-- end -->",
+  ));
