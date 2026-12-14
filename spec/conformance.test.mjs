@@ -122,10 +122,12 @@ function reference(nodes) {
       case "inline_code":
       case "quote":
       case "block_prose":
-      case "inline_prose":
-        if (result.at(-1)?.[0] === "text") result.at(-1)[2] += text;
+      case "inline_prose": {
+        const previous = result.at(-1);
+        if (previous?.[0] === "text" && previous[1] + previous[2].length === pos) previous[2] += text;
         else result.push(["text", pos, text]);
         break;
+      }
       default:
         assert.fail(type);
     }

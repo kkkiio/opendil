@@ -332,9 +332,10 @@ test("unknown blocks and stray terminators are diagnosed and skipped", () => {
     stray.diagnostics.map((diagnostic) => [diagnostic.code, diagnostic.action]),
     [["unexpected_terminator", "dropped"]],
   );
-  const text = stray.nodes[0];
-  assert.ok(text.type === "text");
-  assert.equal(text.value, "ab");
+  assert.deepEqual(stray.nodes, [
+    { type: "text", value: "a", pos: 0 },
+    { type: "text", value: "b", pos: 6 },
+  ]);
 });
 
 test("a mismatched closing tag closes the ancestor and marks the frames unclosed", () => {
@@ -457,4 +458,43 @@ test("non-tags stay quiet: comparisons, autolinks, comments, emoticons", () => {
     const doc = parseDocument(source, { isStreaming: false });
     assert.equal(doc.diagnostics.length, 0, `noise on: ${source}`);
   }
+});
+
+test("comment markers in JavaScript, strings and raw examples remain part of the source", () => {
+  const code = "n /* } <!-- --> */ + 1 // }\n";
+  const doc = parse(`<!-- hidden -->{${code}}<box title="<!-- note -->"/><code><!-- example -->`);
+  assert.deepEqual(
+    doc.diagnostics.map((d) => d.code),
+    ["unclosed_tag"],
+  );
+  const [expr] = doc.nodes;
+  assert.ok(expr.type === "expr");
+  assert.equal(expr.code, code.trim());
+  assert.equal(only(doc.nodes, "box").attrs[0].value, "<!-- note -->");
+  const [sample] = only(doc.nodes, "code").children;
+  assert.ok(sample.type === "text");
+  assert.equal(sample.value, "<!-- example -->");
+});
+
+test("quoted and commented directives stay inert while malformed directives report their source positions", () => {
+  for (const [directive, error] of [
+    ["{@body}", "empty_app_directive"],
+    ["{@body   }", "empty_app_directive"],
+    ["{@unknown x}", "unknown_directive"],
+  ]) {
+    const source = `> ${directive}\n<!-- ${directive} -->${directive}{n}`;
+    const result = parse(source);
+    assert.deepEqual(
+      result.diagnostics.map((d) => [d.code, d.index]),
+      [[error, source.lastIndexOf(directive)]],
+    );
+    assert.deepEqual(result.nodes.at(-1), { type: "expr", code: "n", pos: source.indexOf("{n}") });
+  }
+});
+
+test("quoted strings preserve escaped quotes, Unicode, control characters and line continuations", () => {
+  const source = String.raw`<text title='can\'t\t\x41\u{1F347}\r\b\f\v\0\
+next'/>`;
+  const text = only(parse(source).nodes, "text");
+  assert.equal(text.attrs[0].value, "can't\tA🍇\r\b\f\v\0next");
 });

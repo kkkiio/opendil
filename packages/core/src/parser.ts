@@ -128,7 +128,7 @@ function parseNodes(ctx: ParseContext, closeTag: string | null, inBlock: boolean
     if (textStart < 0) return;
     // Entities are left as written: the Markdown lexer decodes prose, and raw
     // elements decode in `readRawText`. Decoding here would decode twice.
-    if (end > textStart) pushText(nodes, src.slice(textStart, end), textStart);
+    if (end > textStart) nodes.push({ type: "text", value: src.slice(textStart, end), pos: textStart });
     textStart = -1;
   };
 
@@ -314,16 +314,6 @@ function parseNodes(ctx: ParseContext, closeTag: string | null, inBlock: boolean
 
   flush(src.length);
   return { nodes, stop: { kind: "eof" } };
-}
-
-/** Keep whitespace between inline atoms. Markdown decides whether it separates paragraphs. */
-function pushText(nodes: DilNode[], value: string, pos: number): void {
-  const previous = nodes[nodes.length - 1];
-  if (previous && previous.type === "text") {
-    nodes[nodes.length - 1] = { ...previous, value: previous.value + value };
-    return;
-  }
-  nodes.push({ type: "text", value, pos });
 }
 
 /**
