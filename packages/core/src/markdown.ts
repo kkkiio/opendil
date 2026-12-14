@@ -299,14 +299,24 @@ function standsAlone(node: DilNode): boolean {
  * The same placeholders as the document tier let emphasis span inline DIL elements.
  */
 function lowerInlineProse(input: DilNode[], sourceLength?: number): DilNode[] {
-  const pieces: Array<{ readonly nodes: DilNode[]; readonly tail: boolean } | { readonly block: DilNode }> = [];
+  const pieces: Array<{ readonly children: DilNode[]; readonly pos: number } | { readonly block: DilNode }> = [];
   let prose: DilNode[] = [];
 
   const flushProse = (): void => {
     const tail = isTail(prose, sourceLength);
     const trimmed = trimProseEdges(prose);
-    if (trimmed.length) pieces.push({ nodes: trimmed, tail });
     prose = [];
+    if (!trimmed.length) return;
+    const first = trimmed[0];
+    if (trimmed.length === 1 && first.type === "text" && first.raw) {
+      pieces.push({ children: trimmed, pos: first.pos });
+      return;
+    }
+    const run = composeProse(trimmed, tail);
+    for (const node of parseMarkdown(run.text, "inline").children) {
+      const children = node.type === "paragraph" ? phrasingNodes(node.children, run) : contentNode(node, run);
+      if (children.length) pieces.push({ children, pos: spanOf(node, run).pos });
+    }
   };
 
   for (const node of input) {
@@ -322,14 +332,7 @@ function lowerInlineProse(input: DilNode[], sourceLength?: number): DilNode[] {
         if (value) prose.push({ ...node, value, pos });
         continue;
       }
-      let start = 0;
-      for (const blank of node.value.matchAll(/\n[ \t]*\n/g)) {
-        if (blank.index > start)
-          prose.push({ ...node, value: node.value.slice(start, blank.index), pos: node.pos + start });
-        flushProse();
-        start = blank.index + blank[0].length;
-      }
-      if (start < node.value.length) prose.push({ ...node, value: node.value.slice(start), pos: node.pos + start });
+      prose.push(node);
       continue;
     }
     if (node.type === "expr" || (node.type === "element" && isInlineTag(node.name))) {
@@ -343,20 +346,15 @@ function lowerInlineProse(input: DilNode[], sourceLength?: number): DilNode[] {
   }
   flushProse();
 
-  const proseCount = pieces.filter((piece) => "nodes" in piece).length;
+  const proseCount = pieces.filter((piece) => "children" in piece).length;
   const out: DilNode[] = [];
   for (const piece of pieces) {
     if ("block" in piece) {
       out.push(piece.block);
       continue;
     }
-    const children =
-      piece.nodes.length === 1 && piece.nodes[0].type === "text" && piece.nodes[0].raw
-        ? piece.nodes
-        : inlineProse(composeProse(piece.nodes, piece.tail));
-    if (!children.length) continue;
+    const { children, pos } = piece;
     if (proseCount > 1) {
-      const pos = piece.nodes[0].pos;
       out.push(el("text", children, pos, pos));
     } else {
       out.push(...children);
@@ -553,12 +551,6 @@ function phrasingNodes(children: readonly PhrasingContent[], prose: CompositePro
     }
   }
   return out;
-}
-
-function inlineProse(prose: CompositeProse): DilNode[] {
-  return parseMarkdown(prose.text, "inline").children.flatMap((node) =>
-    node.type === "paragraph" ? phrasingNodes(node.children, prose) : contentNode(node, prose),
-  );
 }
 
 function sourceOf(node: RootContent, prose: CompositeProse): string {

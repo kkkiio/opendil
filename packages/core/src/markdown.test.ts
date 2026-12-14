@@ -578,3 +578,16 @@ test("a space in a link target cannot activate a DIL expression in the label", (
     ["n"],
   );
 });
+
+test("a blank line split by a comment separates paragraphs at the original source positions", () => {
+  for (const tag of ["box", "svg"]) {
+    const source = `<${tag}>first\n<!-- note -->\nsecond **part**</${tag}>`;
+    const paragraphs = elements(only(tree(source), tag).children, "text");
+    assert.deepEqual(
+      paragraphs.map((p) => textOf(p.children)),
+      ["first", "second "],
+    );
+    assert.equal(paragraphs[1].pos, source.indexOf("second"));
+    assert.equal(only(paragraphs[1].children, "bold").pos, source.indexOf("**"));
+  }
+});
