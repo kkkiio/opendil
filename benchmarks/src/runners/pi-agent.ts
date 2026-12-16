@@ -6,7 +6,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { InMemoryCredentialStore } from "@earendil-works/pi-ai";
@@ -25,6 +25,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const BENCH_ROOT = join(HERE, "..", "..");
 const REPO_ROOT = join(BENCH_ROOT, "..");
 const TRAJECTORIES_DIR = join(BENCH_ROOT, "trajectories");
+const OPENCODE_GO_MODELS_URL = "https://opencode.ai/inference/go/openai/v1/models";
 
 /** Providers whose credential variable is not just `<PROVIDER>_API_KEY`. */
 const PROVIDER_ENV_NAMES: Record<string, readonly string[]> = {
@@ -47,7 +48,7 @@ function envNames(provider: string): readonly string[] {
   return [...new Set([...(PROVIDER_ENV_NAMES[provider] ?? []), generic])];
 }
 
-/** Environment -> repo `.env` -> Pi's own credential store (`~/.pi/agent/auth.json`). */
+/** Environment -> repo `.env`. */
 export function apiKeyFor(provider: string): string {
   const names = envNames(provider);
   for (const name of names) {
@@ -67,12 +68,27 @@ export function apiKeyFor(provider: string): string {
     }
   }
 
-  const authFile = join(homedir(), ".pi", "agent", "auth.json");
-  if (existsSync(authFile)) {
-    const entry = JSON.parse(readFileSync(authFile, "utf8"))[provider] as { key?: string } | undefined;
-    if (entry?.key) return entry.key;
+  throw new Error(`No ${names.join(" / ")}: set it in env or add it to .env`);
+}
+
+/** Resolve the provider catalog's canonical snapshot id, e.g. `deepseek/deepseek-v4.1-flash-1214`. */
+export async function canonicalModelId(provider: string, modelId: string, apiKey: string): Promise<string> {
+  if (provider !== "opencode-go") return `${provider}/${modelId}`;
+  const response = await fetch(OPENCODE_GO_MODELS_URL, {
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      accept: "application/json",
+      "User-Agent": "opendil-benchmark",
+    },
+  });
+  if (!response.ok) throw new Error(`opencode-go model catalog request failed: ${response.status}`);
+  const payload = (await response.json()) as { readonly data?: readonly Record<string, unknown>[] };
+  const entry = Array.isArray(payload.data) ? payload.data.find((candidate) => candidate.id === modelId) : undefined;
+  if (!entry) throw new Error(`opencode-go model catalog has no entry for ${modelId}`);
+  if (typeof entry.canonical_id !== "string" || !entry.canonical_id.trim()) {
+    throw new Error(`opencode-go model ${modelId} has no canonical_id`);
   }
-  throw new Error(`No ${names.join(" / ")}: set it in env, add it to .env, or log in through Pi`);
+  return entry.canonical_id;
 }
 
 export type EvalThinkingLevel = NonNullable<Parameters<typeof createAgentSessionFromServices>[0]["thinkingLevel"]>;
@@ -104,9 +120,10 @@ export async function createPiAgentRunner(options: PiAgentRunnerOptions): Promis
   const tools = options.tools ?? ["read", "bash", "edit", "write"];
   const thinkingLevel =
     options.thinkingLevel ?? (process.env.DIL_EVAL_THINKING as EvalThinkingLevel | undefined) ?? "high";
+  const label = await canonicalModelId(model.provider, model.id, key);
 
   return {
-    label: `${model.provider}/${model.id}`,
+    label,
     run: (prompt, runOptions) =>
       runPiSession(modelRuntime, model, prompt, {
         dilPrompt: options.dilPrompt,
@@ -115,6 +132,7 @@ export async function createPiAgentRunner(options: PiAgentRunnerOptions): Promis
         caseId: runOptions?.caseId,
         tools,
         thinkingLevel,
+        modelSlug: label.replaceAll("/", "-").replaceAll(" ", "-"),
       }),
   };
 }
@@ -132,14 +150,14 @@ async function runPiSession(
     readonly caseId?: string;
     readonly tools: readonly string[];
     readonly thinkingLevel: EvalThinkingLevel;
+    readonly modelSlug: string;
   },
 ): Promise<RunnerResult> {
   const root = await mkdtemp(join(tmpdir(), "opendil-pi-session-"));
   const agentDir = join(root, "agent");
   await mkdir(agentDir, { recursive: true });
 
-  const modelSlug = `${model.provider}-${model.id}`.replaceAll("/", "-").replaceAll(" ", "-");
-  const sessionsDir = layout.caseId ? join(TRAJECTORIES_DIR, modelSlug, layout.caseId) : join(root, "sessions");
+  const sessionsDir = layout.caseId ? join(TRAJECTORIES_DIR, layout.modelSlug, layout.caseId) : join(root, "sessions");
   await mkdir(sessionsDir, { recursive: true });
 
   const sandbox = layout.projectRepo ? await startRepoSandbox(layout.projectRepo) : null;

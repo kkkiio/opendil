@@ -78,7 +78,7 @@ export function loadReports(): readonly Report[] {
     .sort((a, b) => b.score - a.score);
 }
 
-/** Short model label: `opencode-go/glm-5.3-flash` → `glm-5.3-flash`. */
+/** Short model label: `deepseek/deepseek-v4.1-flash-1214` → `deepseek-v4.1-flash-1214`. */
 export function shortModel(model: string): string {
   return model.includes("/") ? model.slice(model.lastIndexOf("/") + 1) : model;
 }

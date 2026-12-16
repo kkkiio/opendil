@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "model": "opencode-go/deepseek-v4.1-flash",
+  "model": "deepseek/deepseek-v4.1-flash-1017",
   "generatedAt": "2026-12-02T05:40:24.083Z",
   "scoredAt": "2026-12-02T05:45:58.229Z",
   "scorerVersion": "9653562-dirty",

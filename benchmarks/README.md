@@ -27,7 +27,8 @@ pnpm bench -- --record                                # refresh the recordings f
 pnpm --filter @kkkiio/dil-benchmarks test
 ```
 
-- Credentials resolve in order: environment variable (`<PROVIDER>_API_KEY` or a provider-specific variable), repo `.env`, then `~/.pi/agent/auth.json`.
+- Credentials resolve in order: environment variable (`<PROVIDER>_API_KEY` or a provider-specific variable), then repo `.env`.
 - Cases with `projectRepo` run inside a `--network=none` Docker sandbox checkout.
 - Live runs judge SVG screenshots with the provider's image-capable `glm-5.3-flash`; `--dry` passes a null judge, so those checks are unscored.
-- A run prints a score table and writes `reports/<provider>-<model>.json`; `report.json` points at the latest run. `--dry` never touches these files.
+- A run prints a score table and writes `reports/<canonical-id>.json` (for example `reports/deepseek-deepseek-v4.1-flash-1214.json`); `report.json` points at the latest run. `--dry` never touches these files.
+- Providers that expose `canonical_id` (opencode-go) use that snapshot identifier for the report, filename, and trajectory directory instead of the floating model id.
