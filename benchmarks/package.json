@@ -12,8 +12,8 @@
     "bench": "node src/run.ts"
   },
   "dependencies": {
-    "@earendil-works/pi-ai": "^1.5.2",
-    "@earendil-works/pi-coding-agent": "^1.5.2",
+    "@earendil-works/pi-ai": "^1.10.0",
+    "@earendil-works/pi-coding-agent": "^1.10.0",
     "@kkkiio/dil-core": "workspace:*",
     "@kkkiio/dil-react": "workspace:*",
     "@kkkiio/dil-runtime": "workspace:*",
