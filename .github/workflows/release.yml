@@ -30,7 +30,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
 
       # The three publishable packages move in lockstep; a tag that does not match
@@ -60,7 +60,7 @@ jobs:
 
       # Publish in dependency order; each step skips a version that is already
       # on npm, so retrying after a partial failure never re-publishes and a
-      # re-published release stays idempotent. `pnpm publish` rewrites
+      # re-published release stays idempotent. `pnpm pack` rewrites
       # `workspace:*` dependencies to the real versions on the way out.
       - name: Publish to npm
         run: |
@@ -73,7 +73,9 @@ jobs:
               continue
             fi
             echo "Publishing ${name}@${version}..."
-            pnpm --filter "${name}" publish --access public --no-git-checks
+            output="$(mktemp -d)"
+            pnpm --filter "${name}" pack --pack-destination "$output"
+            npm publish "$output"/*.tgz --access public
           done
         env:
           NPM_CONFIG_PROVENANCE: "true"

@@ -1,8 +1,13 @@
 {
   "name": "@kkkiio/dil-react",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "React renderer and default primitive catalog for DIL (Dynamic Interface Language)",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kkkiio/opendil.git",
+    "directory": "packages/react"
+  },
   "type": "module",
   "publishConfig": {
     "access": "public"

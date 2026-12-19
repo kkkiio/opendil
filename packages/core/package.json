@@ -1,8 +1,13 @@
 {
   "name": "@kkkiio/dil-core",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Parser, compiler, render-tree protocol, and system prompt for DIL (Dynamic Interface Language)",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kkkiio/opendil.git",
+    "directory": "packages/core"
+  },
   "type": "module",
   "publishConfig": {
     "access": "public"
