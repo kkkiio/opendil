@@ -149,7 +149,7 @@ export function DilRenderer({
           data-dil-ready={snapshot !== undefined}
         >
           {snapshot ? (
-            renderNodes(snapshot.tree, instance, null)
+            renderNodes(snapshot.tree, instance, null, mergedComponents)
           ) : renderFallback ? (
             renderFallback(compiled.fallbackMarkdown)
           ) : FallbackMarkdown ? (
@@ -266,12 +266,20 @@ interface SvgContext {
   readonly idPrefix: string;
 }
 
-function renderNodes(nodes: readonly ResolvedNode[], prefix: string, svg: SvgContext | null) {
-  return nodes.map((node, index) => renderNode(node, `${prefix}.${index}`, svg));
+function renderNodes(
+  nodes: readonly ResolvedNode[],
+  prefix: string,
+  svg: SvgContext | null,
+  components?: DilComponents,
+) {
+  return nodes.map((node, index) => renderNode(node, `${prefix}.${index}`, svg, components));
 }
 
-function renderNode(node: ResolvedNode, key: string, svg: SvgContext | null) {
-  if (node.kind === "text") return node.value;
+function renderNode(node: ResolvedNode, key: string, svg: SvgContext | null, components?: DilComponents) {
+  if (node.kind === "text") {
+    const TextNode = components?.TextNode;
+    return TextNode ? <TextNode key={key} value={node.value} /> : node.value;
+  }
 
   const { name, props, children } = node;
 
@@ -296,7 +304,15 @@ function renderNode(node: ResolvedNode, key: string, svg: SvgContext | null) {
   }
 
   const skin = skinFor(name, props);
-  const rendered = renderNodes(children, key, null);
+  const plain =
+    name === "Link" ||
+    name === "code" ||
+    name === "markdown-literal" ||
+    name === "button" ||
+    name === "label" ||
+    name === "radio" ||
+    name === "checkbox";
+  const rendered = renderNodes(children, key, null, plain ? undefined : components);
 
   switch (name) {
     case "box":
@@ -391,7 +407,7 @@ function renderNode(node: ResolvedNode, key: string, svg: SvgContext | null) {
     case "code":
       return (
         <InlineCode key={key} {...skin}>
-          {rendered}
+          {components?.InlineCode ? <components.InlineCode code={plainText(children)} /> : rendered}
         </InlineCode>
       );
     case "icon":
@@ -421,12 +437,21 @@ function renderNode(node: ResolvedNode, key: string, svg: SvgContext | null) {
       );
     case "blockquote":
       return <FallbackBlockquote key={key}>{rendered}</FallbackBlockquote>;
-    case "Link":
-      return (
+    case "Link": {
+      const fallback = (
         <FallbackLink key={key} props={props} markdown={node.synthetic}>
           {rendered}
         </FallbackLink>
       );
+      const Link = components?.Link;
+      return Link && node.synthetic && typeof props.url === "string" ? (
+        <Link key={key} url={props.url} fallback={fallback}>
+          {rendered}
+        </Link>
+      ) : (
+        fallback
+      );
+    }
 
     // Interactive controls (`#48`). Their behaviour comes from the document runtime, so
     // the props they receive are exactly the resolved ones — no skin, no adaptation.

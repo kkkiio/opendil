@@ -166,3 +166,38 @@ test("radio inputs keep string and numeric DIL values in the DOM", () => {
   assert.match(html, /type="radio"[^>]*value="0"/);
   assert.match(html, /type="radio"[^>]*value="B"/);
 });
+
+test("hosts can customize text, inline code and Markdown links independently", () => {
+  const source = "See **file.ts** and `file.ts` and [**file.ts**](file.ts) or [docs](https://example.org).";
+  const html = renderToString(
+    createElement(DilRenderer, {
+      source,
+      execution: "direct",
+      components: {
+        TextNode: ({ value }) => createElement("mark", null, value),
+        InlineCode: ({ code }) => createElement("kbd", null, code),
+        Link: ({ url, children, fallback }) =>
+          url === "file.ts" ? createElement("button", { type: "button" }, children) : fallback,
+      },
+    }),
+  );
+  assert.match(html, /<mark>file.ts<\/mark>/);
+  assert.match(html, /<kbd>file.ts<\/kbd>/);
+  assert.match(html, /<button type="button">.*file\.ts.*<\/button>/);
+  assert.equal(html.match(/<mark>file.ts/g)?.length, 1);
+  assert.match(html, /href="https:\/\/example.org/);
+});
+
+test("text overrides leave SVG and controls intact", () => {
+  const source = '<box><svg viewBox="0 0 20 20"><text x="1" y="10">Label</text></svg><button>Click</button></box>';
+  const html = renderToString(
+    createElement(DilRenderer, {
+      source,
+      execution: "direct",
+      components: { TextNode: ({ value }) => createElement("mark", null, value) },
+    }),
+  );
+  assert.match(html, />Label<\/text>/);
+  assert.match(html, />Click</);
+  assert.doesNotMatch(html, /<mark>/);
+});

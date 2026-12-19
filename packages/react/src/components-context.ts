@@ -21,6 +21,23 @@ export interface DilMermaidComponentProps {
   readonly code: string;
 }
 
+/** A plain text fragment outside code, links, SVG and interactive controls. */
+export interface DilTextNodeProps {
+  readonly value: string;
+}
+
+/** The literal text inside the renderer's inline code styling. */
+export interface DilInlineCodeProps {
+  readonly code: string;
+}
+
+/** A Markdown link. Return fallback to keep the default destination handling. */
+export interface DilLinkProps {
+  readonly url: string;
+  readonly children: ReactNode;
+  readonly fallback: ReactNode;
+}
+
 export interface DilFallbackMarkdownProps {
   readonly markdown: string;
 }
@@ -30,6 +47,9 @@ export interface DilFallbackMarkdownProps {
  * can plug into `<DilRenderer components={...} />` without forking the renderer.
  */
 export interface DilComponents {
+  readonly TextNode?: ComponentType<DilTextNodeProps>;
+  readonly InlineCode?: ComponentType<DilInlineCodeProps>;
+  readonly Link?: ComponentType<DilLinkProps>;
   readonly Button?: ComponentType<DilButtonComponentProps>;
   readonly Textarea?: ComponentType<TextareaHTMLAttributes<HTMLTextAreaElement>>;
   readonly Spinner?: ComponentType<{ readonly className?: string; readonly "aria-label"?: string }>;

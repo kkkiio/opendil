@@ -45,6 +45,7 @@
   function createExecutor(initialState = {}) {
     let slots = new Map(Object.entries(initialState));
     let handlers = new Map();
+    let changeIds = new Map();
     let artifact;
     let effects;
     let updating = false;
@@ -60,6 +61,9 @@
       const renderId = Math.max(renderSequence + 1, requestedRenderId);
       renderSequence = renderId;
       const nextHandlers = new Map();
+      let handlerIndex = 0;
+      const setterSlots = new WeakMap();
+      const nextChangeIds = new Map();
       const buttons = [];
       const constants = artifact.constants ?? {};
       const appData = artifact.appData ?? {};
@@ -82,15 +86,14 @@
         useState(initial, options) {
           const slot = typeof options?.key === "string" ? options.key : `anonymous:${anonymous++}`;
           if (!slots.has(slot)) slots.set(slot, initial);
-          return [
-            slots.get(slot),
-            (next) => {
-              if (!updating) return;
-              const previous = slots.get(slot);
-              const value = typeof next === "function" ? next(previous) : next;
-              if (!Object.is(value, previous)) slots.set(slot, value);
-            },
-          ];
+          const setter = (next) => {
+            if (!updating) return;
+            const previous = slots.get(slot);
+            const value = typeof next === "function" ? next(previous) : next;
+            if (!Object.is(value, previous)) slots.set(slot, value);
+          };
+          setterSlots.set(setter, slot);
+          return [slots.get(slot), setter];
         },
         __root: undefined,
         __safeError() {
@@ -130,7 +133,10 @@
         for (const [name, prop] of Object.entries(node.props ?? {})) {
           if (name === "__dilSynthetic") continue;
           if ((name === "onClick" || name === "onChange" || name === "onSubmit") && typeof prop === "function") {
-            const id = `h${renderId}:${nextHandlers.size}`;
+            const slot = name === "onChange" ? setterSlots.get(prop) : undefined;
+            const freshId = `h${renderId}:${handlerIndex++}`;
+            const id = slot === undefined ? freshId : changeIds.get(slot) ?? freshId;
+            if (slot !== undefined) nextChangeIds.set(slot, id);
             nextHandlers.set(id, prop);
             props[name] = { id };
             if (node.type === "button" && name === "onClick") buttons.push(id);
@@ -151,6 +157,7 @@
       const tree = convert(DIL.__root, 0);
       if (!isArray(tree)) throw new Error("DIL artifact did not render a tree");
       const state = sanitize(Object.fromEntries(slots), budget);
+      changeIds = nextChangeIds;
       return { tree, handlers: nextHandlers, buttons, state, errors: DIL.__errors, renderId };
     }
 

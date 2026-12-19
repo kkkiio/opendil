@@ -61,3 +61,27 @@ test("the same binding convention holds inside an {#each} body", () => {
     assert.deepEqual(state, { choice: "C" });
   }
 });
+
+test("edits to two fields from the same displayed form survive consecutive renders", () => {
+  const executor = createExecutor();
+  const { tree } = executor.load(
+    compileDil(
+      parseDocument(
+        [
+          '{@body const [choice, setChoice] = DIL.useState("A")}',
+          '{@body const [note, setNote] = DIL.useState("")}',
+          "<radio-group value={choice} onChange={setChoice}/>",
+          "<textarea value={note} onChange={setNote}/>",
+        ].join("\n"),
+      ),
+    ),
+  );
+  function change(name: string) {
+    const field = collect(tree, name)[0];
+    assert.ok(field?.kind === "element");
+    return (field.props.onChange as DilHandler).id;
+  }
+  executor.trigger(change("radio-group"), ["B"]);
+  executor.trigger(change("textarea"), ["new"]);
+  assert.deepEqual(executor.trigger(change("textarea"), ["new note"])?.state, { choice: "B", note: "new note" });
+});

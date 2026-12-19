@@ -3,8 +3,11 @@ export type {
   DilCodeBlockComponentProps,
   DilComponents,
   DilFallbackMarkdownProps,
+  DilInlineCodeProps,
+  DilLinkProps,
   DilMermaidComponentProps,
   DilRenderFallback,
+  DilTextNodeProps,
 } from "./components-context.ts";
 export { DilComponentsContext, useDilComponents } from "./components-context.ts";
 export type { DilRendererProps } from "./dil-renderer.tsx";
