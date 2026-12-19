@@ -20,6 +20,7 @@ const ui = {
     benchmarkModel: "Model",
     benchmarkOverall: "Overall",
     benchmarkCaptured: "captured",
+    benchmarkTools: "Tool calls",
     benchmarkChecks: "check details",
     benchmarkUnscored: "unscored",
     benchmarkNote:
@@ -55,6 +56,7 @@ const ui = {
     benchmarkModel: "模型",
     benchmarkOverall: "总分",
     benchmarkCaptured: "采集于",
+    benchmarkTools: "工具调用",
     benchmarkChecks: "检查明细",
     benchmarkUnscored: "未评分",
     benchmarkNote: "分数为已评分检查的通过比例；未评分检查（既非通过也非失败）不计入分母。",

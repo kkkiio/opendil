@@ -6,6 +6,12 @@ Open-source reference implementation, [formal specification](./spec/), and publi
 
 [Live examples and benchmark results](https://kkkiio.github.io/opendil/)
 
+## OpenDIL in action
+
+[Pi Web UI](https://github.com/kkkiio/pi-web-ui) brings interactive explanations into a coding agent’s chat. Here you can switch cache strategies and see how each one serves and refreshes a page.
+
+![Pi Web UI showing a cache strategy selector and a diagram of the page refresh flow](docs/images/pi-web-ui-example.png)
+
 ## Packages
 
 | Package                                  | Description                                                                                   | Environment               |
@@ -70,6 +76,10 @@ Customize host design-system primitives (e.g. shadcn/ui `Button`/`Textarea`, Shi
   source={source}
   isStreaming={isStreaming}
   components={{
+    TextNode: ({ value }) => <FileReferences text={value} />,
+    InlineCode: ({ code }) => <FileReferences text={code} />,
+    Link: ({ url, children, fallback }) =>
+      isLocalFile(url) ? <FilePreview path={url}>{children}</FilePreview> : fallback,
     Button: MyButton,
     Textarea: MyTextarea,
     CodeBlock: MyShikiCodeBlock,

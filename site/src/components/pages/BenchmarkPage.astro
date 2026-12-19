@@ -26,6 +26,7 @@ function tone(score: number): string {
       <p class="text-sol-muted">{ui.benchmarkEmpty}</p>
     ) : (
       <>
+        <div class="overflow-x-auto">
         <table class="mt-6 w-full border-collapse text-sm whitespace-nowrap">
           <thead>
             <tr class="border-b border-sol-muted/40 text-left">
@@ -47,13 +48,14 @@ function tone(score: number): string {
                 </td>
                 {caseIds.map((id) => {
                   const c = report.cases.find((entry) => entry.id === id);
-                  return <td class={`px-2 py-2 text-right tabular-nums ${c ? tone(c.score) : ""}`}>{c ? `${c.score}%` : "—"}</td>;
+                  return <td class={`px-2 py-2 text-right tabular-nums ${c ? tone(c.score) : ""}`}>{c ? <a class="text-inherit" href={`${lang === "zh" ? "/opendil/zh" : "/opendil"}/benchmark/${report.slug}/#${id}`}>{c.score}%</a> : "—"}</td>;
                 })}
                 <td class={`py-2 pl-4 text-right font-semibold tabular-nums ${tone(report.score)}`}>{report.score}%</td>
               </tr>
             ))}
           </tbody>
         </table>
+        </div>
         <p class="mt-3 text-xs text-sol-muted">{ui.benchmarkNote}</p>
       </>
     )
